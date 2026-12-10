@@ -1,0 +1,204 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifikasi di layar kunci — Siaga Gampong</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#005C55',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D6F5F0',
+        'light-on-primary-container': '#003733',
+        'light-secondary': '#466460',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2ECEA',
+        'light-on-secondary-container': '#1F3532',
+        'light-tertiary': '#904D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE3',
+        'light-on-tertiary-container': '#4D2600',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-background': '#F8F9FA',
+        'light-on-background': '#111827',
+        'light-surface': '#F8F9FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3F5',
+        'light-surface-container': '#E5E7EB',
+        'light-surface-container-high': '#D1D5DB',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#4B5563',
+        'light-outline': '#6B7280',
+        'light-outline-variant': '#D1D5DB',
+        'light-inverse-surface': '#1F2937',
+        'light-inverse-on-surface': '#F9FAFB',
+        'dark-primary': '#80D5CB',
+        'dark-on-primary': '#003733',
+        'dark-primary-container': '#0F766E',
+        'dark-on-primary-container': '#D6F5F0',
+        'dark-secondary': '#ACCDC8',
+        'dark-on-secondary': '#173532',
+        'dark-secondary-container': '#304E4B',
+        'dark-on-secondary-container': '#C8E9E4',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#6E3900',
+        'dark-on-tertiary-container': '#FFEDE3',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#451A03',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-background': '#111827',
+        'dark-on-background': '#F9FAFB',
+        'dark-surface': '#111827',
+        'dark-surface-container-lowest': '#0B111E',
+        'dark-surface-container-low': '#1F2937',
+        'dark-surface-container': '#374151',
+        'dark-surface-container-high': '#4B5563',
+        'dark-on-surface': '#F9FAFB',
+        'dark-on-surface-variant': '#D1D5DB',
+        'dark-outline': '#9CA3AF',
+        'dark-outline-variant': '#4B5563',
+        'dark-inverse-surface': '#F9FAFB',
+        'dark-inverse-on-surface': '#111827',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '28px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Poppins:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-inverse-surface text-light-inverse-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-inverse-surface flex flex-col justify-between px-page-margin py-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Android Status Bar & Lock Screen Clock -->
+    <header class="flex flex-col gap-gutter-xl">
+      <div class="flex items-center justify-between text-light-inverse-on-surface">
+        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">14.32</span>
+        <div class="flex items-center gap-gutter-xs" aria-hidden="true">
+          <span class="material-symbols-outlined text-[16px]">signal_cellular_alt</span>
+          <span class="material-symbols-outlined text-[16px]">wifi</span>
+          <span class="material-symbols-outlined text-[16px]">battery_full</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-xs pt-gutter-md">
+        <span class="font-headline text-display-lg text-light-inverse-on-surface tabular-nums" data-design-text-token="display-lg">14:32</span>
+        <span class="font-body text-body-lg text-light-outline-variant" data-design-text-token="body-lg">Rabu, 9 Des 2026</span>
+      </div>
+    </header>
+
+    <!-- Main Focal Point: Lock Screen Notification Card -->
+    <main class="my-auto py-gutter-lg">
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest text-light-on-surface rounded-lg p-gutter-md flex flex-col gap-gutter-sm border border-light-outline-variant">
+        <!-- Notification App Header -->
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-6 h-6 rounded-sm bg-light-primary-container flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 3L4 7V12.5C4 17.2 7.4 21.4 12 22.5C16.6 21.4 20 17.2 20 12.5V7L12 3Z" stroke="#005C55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                <circle cx="12" cy="9" r="1.25" fill="#005C55"></circle>
+              </svg>
+            </div>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Siaga Gampong</span>
+          </div>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">volume_up</span>
+            Suara aktif
+          </span>
+        </header>
+
+        <!-- Notification Content -->
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+            Informasi dari MAGMA
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+            Ada informasi gerakan tanah di Bener Meriah. Diperbarui 14.32 WIB. Harap waspada dan ikuti arahan BPBD.
+          </p>
+        </div>
+
+        <!-- Disclaimer Line -->
+        <footer class="pt-gutter-xs border-t border-light-outline-variant">
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Bukan kanal peringatan resmi.
+          </p>
+        </footer>
+      </article>
+    </main>
+
+    <!-- Bottom Lock Screen Hint -->
+    <footer class="flex flex-col items-center gap-gutter-sm pb-gutter-sm">
+      <span class="material-symbols-outlined text-[24px] text-light-outline-variant" aria-hidden="true">lock</span>
+      <span class="font-body text-body-sm text-light-outline-variant" data-design-text-token="body-sm">Geser ke atas untuk membuka</span>
+    </footer>
+
+  </div>
+
+
+</body></html>
