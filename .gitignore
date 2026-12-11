@@ -10,8 +10,14 @@ node_modules/
 backend/dist/
 backend/data/
 mobile/.expo/
+mobile/.expo-verify*/
 mobile/dist/
 mobile/web-build/
+mobile/android/local.properties
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/app/.cxx/
 *.log
 
 # Scratch / OS files

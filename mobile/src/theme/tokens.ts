@@ -1,0 +1,175 @@
+/**
+ * Design system tokens extracted from Siaga Gampong Stitch UI mockups.
+ * Preserves exact Material-3 inspired color roles, typography scale, spacing, and radii.
+ */
+
+export const Colors = {
+  light: {
+    primary: '#005C55',
+    onPrimary: '#FFFFFF',
+    primaryContainer: '#D6F5F0',
+    onPrimaryContainer: '#003733',
+    secondary: '#466460',
+    onSecondary: '#FFFFFF',
+    secondaryContainer: '#E2ECEA',
+    onSecondaryContainer: '#1F3532',
+    tertiary: '#904D00',
+    onTertiary: '#FFFFFF',
+    tertiaryContainer: '#FFEDE3',
+    onTertiaryContainer: '#4D2600',
+    warning: '#B45309',
+    onWarning: '#FFFFFF',
+    warningContainer: '#FEF3C7',
+    onWarningContainer: '#78350F',
+    danger: '#B91C1C',
+    dangerContainer: '#FEE2E2',
+    onDangerContainer: '#7F1D1D',
+    background: '#F8F9FA',
+    onBackground: '#111827',
+    surface: '#F8F9FA',
+    surfaceContainerLowest: '#FFFFFF',
+    surfaceContainerLow: '#F1F3F5',
+    surfaceContainer: '#E5E7EB',
+    surfaceContainerHigh: '#D1D5DB',
+    onSurface: '#111827',
+    onSurfaceVariant: '#4B5563',
+    outline: '#6B7280',
+    outlineVariant: '#D1D5DB',
+    inverseSurface: '#1F2937',
+    inverseOnSurface: '#F9FAFB',
+    weatherBg: '#EFF6FF',
+    weatherBorder: '#BFDBFE',
+    weatherText: '#1E40AF',
+  },
+  dark: {
+    primary: '#80D5CB',
+    onPrimary: '#003733',
+    primaryContainer: '#0F766E',
+    onPrimaryContainer: '#D6F5F0',
+    secondary: '#ACCDC8',
+    onSecondary: '#173532',
+    secondaryContainer: '#304E4B',
+    onSecondaryContainer: '#C8E9E4',
+    tertiary: '#FFB77D',
+    onTertiary: '#4D2600',
+    tertiaryContainer: '#6E3900',
+    onTertiaryContainer: '#FFEDE3',
+    warning: '#FBBF24',
+    onWarning: '#451A03',
+    warningContainer: '#451A03',
+    onWarningContainer: '#FEF3C7',
+    background: '#111827',
+    onBackground: '#F9FAFB',
+    surface: '#111827',
+    surfaceContainerLowest: '#0B111E',
+    surfaceContainerLow: '#1F2937',
+    surfaceContainer: '#374151',
+    surfaceContainerHigh: '#4B5563',
+    onSurface: '#F9FAFB',
+    onSurfaceVariant: '#D1D5DB',
+    outline: '#9CA3AF',
+    outlineVariant: '#4B5563',
+    inverseSurface: '#F9FAFB',
+    inverseOnSurface: '#111827',
+  },
+} as const;
+
+export const Spacing = {
+  xs: 4,
+  sm: 8,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  section: 28,
+  pageMargin: 20,
+} as const;
+
+export const Radii = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  full: 9999,
+} as const;
+
+export const FontFamily = {
+  headlineSemiBold: 'Poppins_600SemiBold',
+  headlineBold: 'Poppins_700Bold',
+  bodyRegular: 'Lato_400Regular',
+  bodyBold: 'Lato_700Bold',
+  monoMedium: 'SourceCodePro_500Medium',
+} as const;
+
+export const Typography = {
+  displayLg: {
+    fontFamily: FontFamily.headlineBold,
+    fontSize: 36,
+    lineHeight: 44,
+    letterSpacing: -0.5,
+  },
+  displayLgMobile: {
+    fontFamily: FontFamily.headlineBold,
+    fontSize: 28,
+    lineHeight: 36,
+    letterSpacing: -0.25,
+  },
+  headlineLg: {
+    fontFamily: FontFamily.headlineSemiBold,
+    fontSize: 24,
+    lineHeight: 32,
+    letterSpacing: -0.2,
+  },
+  headlineMd: {
+    fontFamily: FontFamily.headlineSemiBold,
+    fontSize: 20,
+    lineHeight: 28,
+  },
+  titleLg: {
+    fontFamily: FontFamily.headlineSemiBold,
+    fontSize: 18,
+    lineHeight: 26,
+  },
+  titleMd: {
+    fontFamily: FontFamily.bodyBold,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  bodyLg: {
+    fontFamily: FontFamily.bodyRegular,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  bodyMd: {
+    fontFamily: FontFamily.bodyRegular,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  bodySm: {
+    fontFamily: FontFamily.bodyRegular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  labelLg: {
+    fontFamily: FontFamily.bodyBold,
+    fontSize: 16,
+    lineHeight: 22,
+    letterSpacing: 0.1,
+  },
+  labelMd: {
+    fontFamily: FontFamily.bodyBold,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.1,
+  },
+  labelSm: {
+    fontFamily: FontFamily.bodyBold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
+  },
+  monoSm: {
+    fontFamily: FontFamily.monoMedium,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+} as const;
