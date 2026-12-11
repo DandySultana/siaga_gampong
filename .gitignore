@@ -6,6 +6,7 @@
 
 # Dependencies & Build Artifacts
 node_modules/
+.gradle-home/
 backend/dist/
 backend/data/
 mobile/.expo/
