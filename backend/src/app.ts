@@ -47,6 +47,7 @@ function timingSafeKeyMatch(expected: string, provided: string): boolean {
 export function createApp() {
   const app = express();
 
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(
@@ -235,8 +236,8 @@ export function createApp() {
         regionName: region.name,
         category: headline.category,
         title: `Informasi dari MAGMA — ${region.name}`,
-        body: `${headline.title}. ${headline.shortActionVoice.id} Diperbarui ${summary.updatedAtDisplay}. Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.`,
-        updatedAtDisplay: summary.updatedAtDisplay,
+        body: `${headline.title}. ${headline.shortActionVoice.id} Waktu: ${headline.publishedAtDisplay}. Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.`,
+        updatedAtDisplay: headline.publishedAtDisplay,
         shortActionId: headline.shortActionVoice.id,
         shortActionAceh: headline.shortActionVoice.aceh,
         shortActionGayo: headline.shortActionVoice.gayo,

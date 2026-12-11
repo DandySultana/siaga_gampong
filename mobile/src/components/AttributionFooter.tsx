@@ -5,6 +5,7 @@ import { Colors, Spacing, Typography } from '../theme/tokens';
 interface AttributionFooterProps {
   updatedAtDisplay: string;
   isOfflineCache?: boolean;
+  isStaleCache?: boolean;
   bottomInset?: number;
 }
 
@@ -12,14 +13,16 @@ interface AttributionFooterProps {
  * Mandatory 3-line attribution footer per MAGMA API Hackathon 2026 rules
  * (Lampiran Bagian 8 angka 1 & 4):
  * 1. Sumber: MAGMA Indonesia, PVMBG
- * 2. Waktu diperbarui (+ explicit offline/cache warning when cached)
+ * 2. Waktu diperbarui (+ explicit offline/stale cache warning when cached)
  * 3. Disclaimer: Aplikasi ini bukan kanal peringatan resmi PVMBG.
  */
 export const AttributionFooter: React.FC<AttributionFooterProps> = ({
   updatedAtDisplay,
   isOfflineCache = false,
+  isStaleCache = false,
   bottomInset = 0,
 }) => {
+  const showNonCurrentBadge = isOfflineCache || isStaleCache;
   return (
     <View
       style={[
@@ -29,15 +32,17 @@ export const AttributionFooter: React.FC<AttributionFooterProps> = ({
     >
       <View style={styles.topLine}>
         <Text style={styles.sourceText}>Sumber: MAGMA Indonesia, PVMBG</Text>
-        {isOfflineCache && (
+        {showNonCurrentBadge && (
           <View style={styles.offlineBadge}>
-            <Text style={styles.offlineBadgeText}>Data offline</Text>
+            <Text style={styles.offlineBadgeText}>
+              {isOfflineCache ? 'Data offline' : 'Bukan data terkini'}
+            </Text>
           </View>
         )}
       </View>
       <Text style={styles.metaText}>
-        {isOfflineCache
-          ? `Terakhir diperbarui (arsip offline): ${updatedAtDisplay}`
+        {showNonCurrentBadge
+          ? `Terakhir diperbarui (bukan data terkini): ${updatedAtDisplay}`
           : `Diperbarui: ${updatedAtDisplay}`}
       </Text>
       <Text style={styles.metaText}>

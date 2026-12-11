@@ -136,12 +136,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         }
       >
-        {/* Offline Banner (only when viewing cached/offline data) */}
-        {summary.isOfflineCache ? (
+        {/* Offline / Stale-Cache Banner (Lampiran Bagian 8 angka 4) */}
+        {summary.isOfflineCache || summary.isStaleCache ? (
           <View style={styles.offlineBanner}>
             <MaterialIcons name="cloud-off" size={18} color={Colors.light.onWarningContainer} />
             <Text style={styles.offlineBannerText}>
-              Mode offline aktif — menampilkan data terakhir tersimpan ({summary.updatedAtDisplay}).
+              {summary.isOfflineCache
+                ? `Mode offline — bukan data terkini. Menampilkan data terakhir tersimpan (${summary.updatedAtDisplay}).`
+                : `Data arsip/cache — bukan data terkini (${summary.updatedAtDisplay}). Tarik layar ke bawah untuk menyegarkan.`}
             </Text>
           </View>
         ) : null}
@@ -220,6 +222,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <AttributionFooter
         updatedAtDisplay={summary.updatedAtDisplay}
         isOfflineCache={summary.isOfflineCache}
+        isStaleCache={summary.isStaleCache}
         bottomInset={insets.bottom}
       />
     </View>

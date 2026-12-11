@@ -61,8 +61,8 @@ export async function fetchRegionSummary(
   if (USE_MOCK_DATA) {
     const mockData: RegionGeohazardSummary = {
       ...MOCK_MAGMA_SUMMARIES[regionId],
-      isOfflineCache: false,
-      isStaleCache: false,
+      isOfflineCache: true,
+      isStaleCache: true,
     };
     await saveCachedSummary(mockData);
     return mockData;
@@ -70,7 +70,7 @@ export async function fetchRegionSummary(
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2000);
+    const timer = setTimeout(() => controller.abort(), 8000);
     const response = await fetch(
       `${API_BASE_URL}/api/summary?region=${encodeURIComponent(regionId)}`,
       {
@@ -84,13 +84,14 @@ export async function fetchRegionSummary(
       throw new Error(`Backend HTTP ${response.status}`);
     }
     const data = (await response.json()) as RegionGeohazardSummary;
-    const freshData: RegionGeohazardSummary = {
+    // Preserve backend stale/offline flags so expired cache is never shown as live (Lampiran Bagian 8 angka 4)
+    const syncedData: RegionGeohazardSummary = {
       ...data,
-      isOfflineCache: false,
-      isStaleCache: false,
+      isOfflineCache: Boolean(data.isOfflineCache),
+      isStaleCache: Boolean(data.isStaleCache),
     };
-    await saveCachedSummary(freshData);
-    return freshData;
+    await saveCachedSummary(syncedData);
+    return syncedData;
   } catch {
     const cached = await loadCachedSummary(regionId);
     if (cached?.summary) {
@@ -100,10 +101,11 @@ export async function fetchRegionSummary(
         isStaleCache: true,
       };
     }
+    // Always flag offline/stale when falling back to bundled archive data (Lampiran Bagian 8 angka 4)
     return {
       ...MOCK_MAGMA_SUMMARIES[regionId],
-      isOfflineCache: false,
-      isStaleCache: false,
+      isOfflineCache: true,
+      isStaleCache: true,
     };
   }
 }
@@ -115,7 +117,7 @@ export async function fetchHazardDetail(
   if (USE_MOCK_DATA) return null;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2000);
+    const timer = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(
       `${API_BASE_URL}/api/detail/${encodeURIComponent(regionId)}/${encodeURIComponent(category)}`,
       { headers: { Accept: 'application/json' }, signal: controller.signal }
@@ -146,7 +148,7 @@ export async function lookupMyLocation(
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2000);
+    const timer = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(
       `${API_BASE_URL}/api/my-location?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`,
       { headers: { Accept: 'application/json' }, signal: controller.signal }

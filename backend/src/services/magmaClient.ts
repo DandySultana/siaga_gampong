@@ -147,6 +147,13 @@ class MagmaClient {
       return null;
     }
 
+    // Record login attempt BEFORE sending request so failed attempts still obey rate limits
+    this.saveTokenState({
+      token: this.tokenState?.token ?? '',
+      expiredAt: this.tokenState?.expiredAt,
+      lastLoginAttemptMs: now,
+    });
+
     const url =
       `${env.MAGMA_API_BASE_URL}/api/login/stakeholder` +
       `?app_id=${encodeURIComponent(env.MAGMA_APP_ID)}` +
@@ -175,19 +182,30 @@ class MagmaClient {
     return data.token;
   }
 
-  private async fetchAuthedJson<T>(endpointPath: string, cacheKey: string): Promise<T | null> {
+  private async fetchAuthedJsonWithMeta<T>(
+    endpointPath: string,
+    cacheKey: string
+  ): Promise<{ data: T | null; isStale: boolean; fetchedAtIso: string | null }> {
     const cached = cacheStore.get<T>(cacheKey, env.CACHE_TTL_SECONDS);
     if (cached && !cached.isStale) {
-      return cached.value;
+      return { data: cached.value, isStale: false, fetchedAtIso: cached.fetchedAtIso };
     }
 
     if (!env.hasRealMagmaCredentials || Date.now() < this.retryAfterUntilMs) {
-      return cached?.value ?? null;
+      return {
+        data: cached?.value ?? null,
+        isStale: Boolean(cached),
+        fetchedAtIso: cached?.fetchedAtIso ?? null,
+      };
     }
 
     const token = await this.ensureBearerToken();
     if (!token) {
-      return cached?.value ?? null;
+      return {
+        data: cached?.value ?? null,
+        isStale: Boolean(cached),
+        fetchedAtIso: cached?.fetchedAtIso ?? null,
+      };
     }
 
     try {
@@ -205,15 +223,26 @@ class MagmaClient {
       if (res.status === 429) {
         const retrySec = Number(res.headers.get('Retry-After') || '60');
         this.retryAfterUntilMs = Date.now() + retrySec * 1000;
-        return cached?.value ?? null;
+        return {
+          data: cached?.value ?? null,
+          isStale: Boolean(cached),
+          fetchedAtIso: cached?.fetchedAtIso ?? null,
+        };
       }
 
       if (res.status === 401) {
-        // Clear cached token only if cooldown permits next refresh
+        // Persist cleared token to disk so restarts do not keep sending revoked token
         if (this.tokenState) {
-          this.tokenState.token = '';
+          this.saveTokenState({
+            ...this.tokenState,
+            token: '',
+          });
         }
-        return cached?.value ?? null;
+        return {
+          data: cached?.value ?? null,
+          isStale: Boolean(cached),
+          fetchedAtIso: cached?.fetchedAtIso ?? null,
+        };
       }
 
       if (!res.ok) {
@@ -222,10 +251,19 @@ class MagmaClient {
 
       const json = (await res.json()) as T;
       cacheStore.set(cacheKey, json);
-      return json;
+      return { data: json, isStale: false, fetchedAtIso: new Date().toISOString() };
     } catch {
-      return cached?.value ?? null;
+      return {
+        data: cached?.value ?? null,
+        isStale: Boolean(cached),
+        fetchedAtIso: cached?.fetchedAtIso ?? null,
+      };
     }
+  }
+
+  private async fetchAuthedJson<T>(endpointPath: string, cacheKey: string): Promise<T | null> {
+    const result = await this.fetchAuthedJsonWithMeta<T>(endpointPath, cacheKey);
+    return result.data;
   }
 
   /**
@@ -266,6 +304,42 @@ class MagmaClient {
     } catch {
       return cached?.value ?? null;
     }
+  }
+
+  async getVolcanoListWithMeta() {
+    return this.fetchAuthedJsonWithMeta<MagmaVolcanoListItem[]>('/api/v2/volcano/list', 'magma_volcano_list');
+  }
+
+  async getVolcanoVarListWithMeta() {
+    return this.fetchAuthedJsonWithMeta<MagmaVarItem[]>('/api/v2/volcano/var', 'magma_volcano_var');
+  }
+
+  async getGroundMovementByCityWithMeta(provinceId: string, cityId: string) {
+    return this.fetchAuthedJsonWithMeta<{ data?: MagmaGroundMovementItem[] }>(
+      `/api/v2/ground-movement/filter?province_id=${encodeURIComponent(provinceId)}&city_id=${encodeURIComponent(cityId)}&page=1`,
+      `magma_gm_${provinceId}_${cityId}`
+    );
+  }
+
+  async getLatestVolcanoEruptionsWithMeta() {
+    return this.fetchAuthedJsonWithMeta<{
+      data?: {
+        id: string;
+        code_ga: string;
+        nama_gunung_api: string;
+        local_datetime?: string;
+        tingkat_aktivitas?: string;
+        rekomendasi?: string;
+        deskripsi?: { visual?: string; instrumental?: string };
+      }[];
+    }>('/api/v2/volcano/ven?page=1', 'magma_volcano_ven');
+  }
+
+  async getEarthquakesBySearchWithMeta(search: string) {
+    return this.fetchAuthedJsonWithMeta<{ data?: MagmaEarthquakeItem[] }>(
+      `/api/v2/earthquake-tsunami/filter?search=${encodeURIComponent(search)}&page=1`,
+      `magma_eq_${search.toLowerCase()}`
+    );
   }
 
   async getVolcanoList(): Promise<MagmaVolcanoListItem[] | null> {

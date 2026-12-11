@@ -24,13 +24,13 @@ export const MOCK_MAGMA_SUMMARIES: Record<RegionId, RegionGeohazardSummary> = {
         id: 'gm-bener-meriah-01',
         category: 'ground_movement',
         categoryLabel: 'Gerakan tanah',
-        hasNewInfo: true,
-        badgeText: 'Informasi baru',
-        title: 'Potensi gerakan tanah di wilayah lereng',
+        hasNewInfo: false,
+        badgeText: 'Zona Menengah–Tinggi',
+        title: 'Zona kerentanan gerakan tanah di wilayah lereng',
         shortDescription:
-          'Zona kerentanan gerakan tanah menengah–tinggi di area perbukitan Bener Meriah tercantum pada data PVMBG.',
+          'Zona kerentanan gerakan tanah menengah–tinggi di area perbukitan Bener Meriah tercantum pada peta zona PVMBG.',
         fullDescription:
-          'Berdasarkan data Zona Kerentanan Gerakan Tanah PVMBG untuk dataran tinggi Bener Meriah, wilayah lereng dan tepi jalan perbukitan berada pada kelas kerentanan menengah hingga tinggi. Saat hujan sedang hingga lebat, tanah jenuh air dapat memicu longsoran pada tebing curam.',
+          'Berdasarkan data Zona Kerentanan Gerakan Tanah PVMBG untuk dataran tinggi Bener Meriah, wilayah lereng dan tepi jalan perbukitan berada pada kelas kerentanan menengah hingga tinggi sesuai peta resmi MAGMA Indonesia.',
         publishedAtDisplay: '10 Des 2026, 14.32 WIB',
         publishedAtIso: '2026-12-10T14:32:00+07:00',
         actionSteps: [
@@ -142,13 +142,13 @@ export const MOCK_MAGMA_SUMMARIES: Record<RegionId, RegionGeohazardSummary> = {
         id: 'gm-aceh-tengah-01',
         category: 'ground_movement',
         categoryLabel: 'Gerakan tanah',
-        hasNewInfo: true,
-        badgeText: 'Informasi baru',
+        hasNewInfo: false,
+        badgeText: 'Zona Menengah–Tinggi',
         title: 'Zona kerentanan gerakan tanah sekitar Takengon',
         shortDescription:
           'Lereng perbukitan di sekitar Danau Lut Tawar tercantum pada zona kerentanan gerakan tanah menengah–tinggi PVMBG.',
         fullDescription:
-          'Pemetaan geologi PVMBG menunjukkan wilayah perbukitan dan ruas jalan lintas di Aceh Tengah berada pada kelas kerentanan gerakan tanah menengah hingga tinggi, terutama pada musim hujan.',
+          'Pemetaan geologi PVMBG menunjukkan wilayah perbukitan dan ruas jalan lintas di Aceh Tengah berada pada kelas kerentanan gerakan tanah menengah hingga tinggi sesuai data peta resmi MAGMA Indonesia.',
         publishedAtDisplay: '10 Des 2026, 14.32 WIB',
         publishedAtIso: '2026-12-10T14:32:00+07:00',
         actionSteps: [
@@ -380,9 +380,9 @@ export const MOCK_MAGMA_SUMMARIES: Record<RegionId, RegionGeohazardSummary> = {
         hasNewInfo: false,
         title: 'Tidak ada laporan kejadian baru',
         shortDescription:
-          'Belum ada laporan tanggapan gerakan tanah baru di Aceh Besar; tetap waspada di jalur perbukitan Seulawah.',
+          'Belum ada laporan tanggapan gerakan tanah baru di Aceh Besar pada data resmi MAGMA.',
         fullDescription:
-          'Tidak terdapat laporan kejadian gerakan tanah terbaru di Kabupaten Aceh Besar. Untuk area perbukitan seperti Lembah Seulawah dan Lhoong, kewaspadaan tetap diperlukan saat curah hujan tinggi.',
+          'Tidak terdapat laporan kejadian gerakan tanah terbaru di Kabupaten Aceh Besar pada basis data tanggapan kejadian PVMBG.',
         publishedAtDisplay: '10 Des 2026, 14.32 WIB',
         publishedAtIso: '2026-12-10T14:32:00+07:00',
         actionSteps: [

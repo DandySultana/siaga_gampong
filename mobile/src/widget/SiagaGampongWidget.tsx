@@ -39,12 +39,15 @@ const SPEAKER_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" xmlns="http
  */
 export function SiagaGampongWidget({ summary }: SiagaGampongWidgetProps) {
   const headline = summary.hazards[summary.headlineItemCategory];
-  const isInfo = summary.widgetMood === 'info' || headline.hasNewInfo;
+  const isStaleOrOffline = summary.isOfflineCache || summary.isStaleCache;
+  const isInfo = summary.widgetMood === 'info' || headline.hasNewInfo || isStaleOrOffline;
   const badgeBg = isInfo ? '#FEF3C7' : '#D6F5F0';
   const badgeFg = isInfo ? '#78350F' : '#003733';
   const badgeLabel = summary.isOfflineCache
     ? 'Data offline'
-    : headline.badgeText ?? 'Pantauan stabil';
+    : summary.isStaleCache
+      ? 'Data tersimpan'
+      : headline.badgeText ?? 'Pantauan stabil';
 
   return (
     <FlexWidget
@@ -150,10 +153,14 @@ export function SiagaGampongWidget({ summary }: SiagaGampongWidgetProps) {
             }}
           />
           <TextWidget
-            text={`Diperbarui: ${summary.updatedAtDisplay}`}
+            text={
+              isStaleOrOffline
+                ? `Bukan data terkini • ${summary.updatedAtDisplay}`
+                : `Diperbarui: ${summary.updatedAtDisplay}`
+            }
             style={{
-              fontSize: 12,
-              color: '#4B5563',
+              fontSize: 11,
+              color: isStaleOrOffline ? '#78350F' : '#4B5563',
               marginTop: 3,
             }}
           />
@@ -186,11 +193,11 @@ export function SiagaGampongWidget({ summary }: SiagaGampongWidgetProps) {
         }}
       >
         <TextWidget
-          text="MAGMA Indonesia, PVMBG, bukan kanal peringatan resmi."
-          maxLines={1}
+          text="MAGMA Indonesia, PVMBG • Bukan kanal peringatan resmi PVMBG."
+          maxLines={2}
           truncate="END"
           style={{
-            fontSize: 11,
+            fontSize: 10,
             color: '#4B5563',
           }}
         />

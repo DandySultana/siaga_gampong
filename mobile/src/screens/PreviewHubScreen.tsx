@@ -176,7 +176,7 @@ export const PreviewHubScreen: React.FC<PreviewHubScreenProps> = ({ onBack }) =>
                 <View
                   style={[
                     styles.widgetBadge,
-                    headline.hasNewInfo || summary.isOfflineCache
+                    headline.hasNewInfo || summary.isOfflineCache || summary.isStaleCache
                       ? styles.widgetBadgeWarning
                       : styles.widgetBadgeCalm,
                   ]}
@@ -184,14 +184,16 @@ export const PreviewHubScreen: React.FC<PreviewHubScreenProps> = ({ onBack }) =>
                   <Text
                     style={[
                       styles.widgetBadgeText,
-                      headline.hasNewInfo || summary.isOfflineCache
+                      headline.hasNewInfo || summary.isOfflineCache || summary.isStaleCache
                         ? styles.widgetBadgeTextWarning
                         : styles.widgetBadgeTextCalm,
                     ]}
                   >
                     {summary.isOfflineCache
                       ? 'Data offline'
-                      : headline.badgeText ?? 'Pantauan stabil'}
+                      : summary.isStaleCache
+                        ? 'Data tersimpan'
+                        : headline.badgeText ?? 'Pantauan stabil'}
                   </Text>
                 </View>
               </View>
@@ -200,7 +202,9 @@ export const PreviewHubScreen: React.FC<PreviewHubScreenProps> = ({ onBack }) =>
                 <View style={styles.widgetHeadlineCol}>
                   <Text style={styles.widgetHeadline}>{headline.title}</Text>
                   <Text style={styles.widgetTime}>
-                    Diperbarui: {summary.updatedAtDisplay}
+                    {summary.isOfflineCache || summary.isStaleCache
+                      ? `Bukan data terkini • ${summary.updatedAtDisplay}`
+                      : `Diperbarui: ${summary.updatedAtDisplay}`}
                   </Text>
                 </View>
 
@@ -224,7 +228,7 @@ export const PreviewHubScreen: React.FC<PreviewHubScreenProps> = ({ onBack }) =>
 
               <View style={styles.widgetFooter}>
                 <Text style={styles.widgetFooterText}>
-                  MAGMA Indonesia, PVMBG, bukan kanal peringatan resmi.
+                  MAGMA Indonesia, PVMBG • Bukan kanal peringatan resmi PVMBG.
                 </Text>
               </View>
             </View>

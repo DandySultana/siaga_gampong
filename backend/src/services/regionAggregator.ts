@@ -259,28 +259,81 @@ export async function buildRegionSummary(regionId: RegionId): Promise<RegionGeoh
 
   // When official MAGMA API v2 credentials are provided, replace cards with live MAGMA v2 reports
   if (env.hasRealMagmaCredentials) {
-    const [varList, venRes, gmRes, eqRes] = await Promise.all([
-      magmaClient.getVolcanoVarList(),
-      magmaClient.getLatestVolcanoEruptions(),
-      magmaClient.getGroundMovementByCity(region.magmaProvinceId, region.magmaCityId),
-      magmaClient.getEarthquakesBySearch(region.provinceName),
+    const [varRes, volListRes, venRes, gmRes, eqRes] = await Promise.all([
+      magmaClient.getVolcanoVarListWithMeta(),
+      magmaClient.getVolcanoListWithMeta(),
+      magmaClient.getLatestVolcanoEruptionsWithMeta(),
+      magmaClient.getGroundMovementByCityWithMeta(region.magmaProvinceId, region.magmaCityId),
+      magmaClient.getEarthquakesBySearchWithMeta(region.provinceName),
     ]);
 
+    const allMeta = [varRes, volListRes, venRes, gmRes, eqRes];
+    const anyLiveSucceeded = allMeta.some((m) => m.data !== null && !m.isStale);
+    const anyStaleUsed = allMeta.some((m) => m.isStale);
+    const cachedTimestamps = allMeta
+      .map((m) => m.fetchedAtIso)
+      .filter((t): t is string => Boolean(t))
+      .sort();
+
+    const varList = varRes.data;
+    const volList = volListRes.data;
     const matchedVar = varList?.find((v) =>
       region.nearestVolcanoCodes.includes(v.gunung_api.code.toUpperCase())
     );
-    const matchedVen = venRes?.data?.find((e) =>
+    const matchedVolList = volList?.find((v) =>
+      region.nearestVolcanoCodes.includes(v.ga_code.toUpperCase())
+    );
+    const matchedVen = venRes.data?.data?.find((e) =>
       region.nearestVolcanoCodes.includes(e.code_ga.toUpperCase())
     );
-    const latestGm = gmRes?.data?.[0];
-    const latestEq = eqRes?.data?.find((e) => {
+    const latestGm = gmRes.data?.data?.[0];
+    const latestEq = eqRes.data?.data?.find((e) => {
       const hay = `${e.judul} ${e.lokasi ?? ''} ${e.kota_terdekat ?? ''}`.toLowerCase();
       return region.searchKeywords.some((kw) => hay.includes(kw));
     });
 
+    // Strict accuracy rule (Lampiran Bagian 8 angka 2 & 6):
+    // Never leak placeholder volcano/earthquake/ground-movement status as live_magma_v2.
     if (matchedVar) {
       summary.hazards.volcano = applyLiveVolcanoVar(summary.hazards.volcano, matchedVar);
+    } else if (matchedVolList) {
+      const levelNum = Math.min(4, Math.max(1, Number(matchedVolList.ga_status) || 1)) as 1 | 2 | 3 | 4;
+      const levelLabel = LEVEL_LABELS[levelNum] || `Level ${levelNum}`;
+      summary.hazards.volcano = {
+        ...summary.hazards.volcano,
+        id: `vol-list-${matchedVolList.ga_code}-${levelNum}`,
+        hasNewInfo: levelNum >= 2,
+        badgeText: levelNum >= 2 ? levelLabel : undefined,
+        officialLevel: levelNum,
+        officialLevelLabel: levelLabel,
+        title: `Gunung ${matchedVolList.ga_nama_gapi} — ${levelLabel}`,
+        shortDescription: `Status tingkat aktivitas resmi dari daftar gunung api MAGMA Indonesia: ${levelLabel}.`,
+        fullDescription: `Gunung ${matchedVolList.ga_nama_gapi} (${matchedVolList.ga_elev_gapi} mdpl, ${matchedVolList.ga_kab_gapi}, ${matchedVolList.ga_prov_gapi}) berada pada status resmi ${levelLabel} menurut MAGMA Indonesia, PVMBG.`,
+        publishedAtDisplay: formatMagmaDateToWib(matchedVolList.since?.date),
+        publishedAtIso: matchedVolList.since?.date || summary.updatedAtIso,
+        latitude: matchedVolList.ga_lat_gapi || summary.hazards.volcano.latitude,
+        longitude: matchedVolList.ga_lon_gapi || summary.hazards.volcano.longitude,
+        officialMetadata: [
+          { label: 'Tingkat Aktivitas Resmi', value: levelLabel },
+          { label: 'Ketinggian Puncak', value: `${matchedVolList.ga_elev_gapi} mdpl` },
+        ],
+      };
+    } else if (varList !== null || volList !== null) {
+      summary.hazards.volcano = {
+        ...summary.hazards.volcano,
+        id: `vol-live-none-${region.magmaCityId}`,
+        hasNewInfo: false,
+        badgeText: undefined,
+        officialLevel: undefined,
+        officialLevelLabel: undefined,
+        title: 'Belum ada pembaruan status gunung api',
+        shortDescription: `Belum ditemukan laporan aktivitas gunung api terbaru untuk ${region.name} dari MAGMA Indonesia.`,
+        fullDescription: `Saat ini belum ditemukan pembaruan laporan aktivitas gunung api (VAR) untuk wilayah ${region.name} pada data resmi MAGMA Indonesia, PVMBG.`,
+        publishedAtDisplay: cachedTimestamps[0] ? formatMagmaDateToWib(cachedTimestamps[0]) : formatWibNow().display,
+        publishedAtIso: cachedTimestamps[0] ?? formatWibNow().iso,
+      };
     }
+
     if (matchedVen) {
       const venDesc = stripHtml(matchedVen.deskripsi?.visual);
       summary.hazards.volcano = {
@@ -299,6 +352,7 @@ export async function buildRegionSummary(regionId: RegionId): Promise<RegionGeoh
         actionStepsSource: 'Rekomendasi resmi PVMBG (Volcano Eruption Notice)',
       };
     }
+
     if (latestGm) {
       // Fetch full ground movement detail to get complete official PVMBG description & recommendation
       const gmDetail = await magmaClient.getGroundMovementById(latestGm.id);
@@ -314,7 +368,7 @@ export async function buildRegionSummary(regionId: RegionId): Promise<RegionGeoh
         summary.hazards.ground_movement,
         enrichedGm
       );
-    } else {
+    } else if (gmRes.data !== null) {
       // Strict accuracy rule (Lampiran Bagian 8): never show placeholder "Informasi baru"
       // when live MAGMA API v2 reports no active ground-movement response for this regency.
       const zoneLabel = myLocation?.data?.ground_movement?.unsur;
@@ -329,22 +383,53 @@ export async function buildRegionSummary(regionId: RegionId): Promise<RegionGeoh
         shortDescription: zoneLabel
           ? `Belum ada laporan tanggapan kejadian baru di ${region.name}. Berdasarkan peta PVMBG, titik pantau berada pada zona kerentanan gerakan tanah ${zoneLabel}.`
           : `Belum ada laporan tanggapan kejadian gerakan tanah terbaru untuk ${region.name} pada data resmi MAGMA.`,
-        publishedAtDisplay: formatWibNow().display,
-        publishedAtIso: formatWibNow().iso,
+        publishedAtDisplay: gmRes.fetchedAtIso ? formatMagmaDateToWib(gmRes.fetchedAtIso) : formatWibNow().display,
+        publishedAtIso: gmRes.fetchedAtIso ?? formatWibNow().iso,
       };
     }
+
     if (latestEq) {
       summary.hazards.earthquake = applyLiveEarthquake(summary.hazards.earthquake, latestEq);
+    } else if (eqRes.data !== null) {
+      summary.hazards.earthquake = {
+        ...summary.hazards.earthquake,
+        id: `eq-live-none-${region.magmaCityId}`,
+        hasNewInfo: false,
+        badgeText: undefined,
+        title: 'Tidak ada laporan kajian gempa terbaru',
+        shortDescription: `Belum terdapat laporan kajian gempa bumi/tsunami terbaru untuk ${region.name} pada data resmi MAGMA Indonesia.`,
+        fullDescription: `Belum terdapat laporan kajian gempa bumi maupun potensi tsunami terbaru yang mencakup wilayah ${region.name} pada data resmi MAGMA Indonesia, PVMBG.`,
+        publishedAtDisplay: eqRes.fetchedAtIso ? formatMagmaDateToWib(eqRes.fetchedAtIso) : formatWibNow().display,
+        publishedAtIso: eqRes.fetchedAtIso ?? formatWibNow().iso,
+      };
     }
 
-    const nowWib = formatWibNow();
-    summary.updatedAtDisplay = nowWib.display;
-    summary.updatedAtIso = nowWib.iso;
-    summary.dataMode = 'live_magma_v2';
+    // Strict stale-cache rule (Lampiran Bagian 8 angka 4):
+    // Only stamp current time when live data actually succeeded; otherwise preserve cached timestamp and flag isStaleCache.
+    if (anyLiveSucceeded && !anyStaleUsed) {
+      const nowWib = formatWibNow();
+      summary.updatedAtDisplay = nowWib.display;
+      summary.updatedAtIso = nowWib.iso;
+      summary.isStaleCache = false;
+      summary.isOfflineCache = false;
+      summary.dataMode = 'live_magma_v2';
+    } else if (anyStaleUsed && cachedTimestamps.length > 0) {
+      const staleIso = cachedTimestamps[0];
+      summary.updatedAtDisplay = formatMagmaDateToWib(staleIso);
+      summary.updatedAtIso = staleIso;
+      summary.isStaleCache = true;
+      summary.isOfflineCache = false;
+      summary.dataMode = 'live_magma_v2';
+    } else {
+      // Upstream MAGMA unreachable and no cache exists yet — mark stale so client never displays baseline as live
+      summary.isStaleCache = true;
+      summary.isOfflineCache = true;
+      summary.dataMode = 'live_public_geospatial_plus_placeholder';
+    }
   } else {
-    const nowWib = formatWibNow();
-    summary.updatedAtDisplay = nowWib.display;
-    summary.updatedAtIso = nowWib.iso;
+    // Without MAGMA v2 credentials, keep baseline timestamps honest (never claim current live MAGMA v2 refresh)
+    summary.isStaleCache = true;
+    summary.isOfflineCache = false;
     summary.dataMode = 'live_public_geospatial_plus_placeholder';
   }
 

@@ -200,6 +200,7 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({ hazard: initialHazar
       <AttributionFooter
         updatedAtDisplay={hazard.publishedAtDisplay}
         isOfflineCache={isOffline}
+        isStaleCache={summary?.isStaleCache ?? false}
         bottomInset={insets.bottom}
       />
     </View>
