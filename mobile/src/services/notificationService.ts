@@ -1,7 +1,11 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { getShortActionText } from '../data/voiceScripts';
-import { RegionGeohazardSummary, VoiceLanguage } from '../types/geohazard';
+import {
+  AlertFilterMode,
+  RegionGeohazardSummary,
+  VoiceLanguage,
+} from '../types/geohazard';
 import { isWithinQuietHours } from './voiceService';
 
 if (Platform.OS !== 'web') {
@@ -33,10 +37,17 @@ export async function triggerSampleLockScreenNotification(
     language: VoiceLanguage;
     quietHoursEnabled: boolean;
     overrideQuietForSiagaAwas?: boolean;
+    alertFilterMode?: AlertFilterMode;
   }
 ): Promise<{ sent: boolean; message: string }> {
   const headline = summary.hazards[summary.headlineItemCategory];
   const isSiagaOrAwas = (headline?.officialLevel ?? 0) >= 3;
+  const isImportantEvent =
+    headline.category === 'volcano'
+      ? (headline.officialLevel ?? 1) >= 2 || headline.hasNewInfo
+      : headline.hasNewInfo;
+  const filteredAsRoutine =
+    options.alertFilterMode === 'important' && !isImportantEvent;
   const silentNow =
     options.quietHoursEnabled &&
     isWithinQuietHours() &&
@@ -88,7 +99,9 @@ export async function triggerSampleLockScreenNotification(
       sent: true,
       message: silentNow
         ? 'Notifikasi sistem terkirim dalam mode senyap (Jam senyap 22.00–05.00 WIB aktif).'
-        : 'Notifikasi sistem terkirim! Cek panel notifikasi / layar kunci Android Anda.',
+        : filteredAsRoutine
+          ? 'Contoh notifikasi terkirim. Catatan: saat ini filter "Yang penting" aktif — pembaruan rutin Level I tidak akan membunyikan peringatan otomatis kecuali ada status Waspada+ atau kejadian baru.'
+          : 'Notifikasi sistem terkirim! Cek panel notifikasi / layar kunci Android Anda.',
     };
   } catch {
     return {

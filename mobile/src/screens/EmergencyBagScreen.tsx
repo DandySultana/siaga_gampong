@@ -44,23 +44,32 @@ export const EmergencyBagScreen: React.FC<EmergencyBagScreenProps> = ({
     await toggleBagItem(key);
   };
 
-  // Build dynamic Riwayat info from live regional MAGMA summary
-  const historyRows: { hazard: HazardCardData; label: string; dateShort: string }[] = summary
+  // Build dynamic Riwayat info from live regional MAGMA summary (respecting alertFilterMode)
+  const allHistoryRows: { hazard: HazardCardData; label: string; dateShort: string; important: boolean }[] = summary
     ? region.relevantHazards.map((cat) => {
         const h = summary.hazards[cat];
         const shortDate = (h.publishedAtDisplay || summary.updatedAtDisplay).split(',')[0];
+        const important =
+          cat === 'volcano'
+            ? (h.officialLevel ?? 1) >= 2 || h.hasNewInfo
+            : h.hasNewInfo;
         let label = `${h.categoryLabel}: ${h.title}`;
         if (cat === 'volcano') {
           const vName = region.nearestVolcanoCodes.includes('TEL')
             ? 'Bur Ni Telong'
             : 'Seulawah Agam';
-          label = `${vName}: ${h.officialLevelLabel ?? 'Level I (Normal)'}`;
+          label = `${vName}: ${h.officialLevelLabel ?? 'Memuat status...'}`;
         } else if (cat === 'earthquake' && !h.hasNewInfo) {
           label = 'Gempa: belum ada kajian terbaru';
         }
-        return { hazard: h, label, dateShort: shortDate };
+        return { hazard: h, label, dateShort: shortDate, important };
       })
     : [];
+
+  const historyRows =
+    settings.alertFilterMode === 'important'
+      ? allHistoryRows.filter((row) => row.important)
+      : allHistoryRows;
 
   return (
     <GradientSurface preset="light_ice_glow" style={styles.root}>
@@ -149,23 +158,33 @@ export const EmergencyBagScreen: React.FC<EmergencyBagScreenProps> = ({
 
         {/* Riwayat info (from live MAGMA data) */}
         <View style={styles.historySection}>
-          <Text style={styles.historyHeading}>Riwayat info</Text>
+          <Text style={styles.historyHeading}>
+            Riwayat info ({settings.alertFilterMode === 'important' ? 'Yang penting' : 'Semua info'})
+          </Text>
           <View style={styles.historyCard}>
-            {historyRows.map((row, idx) => (
-              <MorphPressable
-                key={row.hazard.id}
-                onPress={() => onOpenDetail(row.hazard)}
-                style={[
-                  styles.historyRow,
-                  idx < historyRows.length - 1 && styles.checkRowDivider,
-                ]}
-              >
-                <Text style={styles.historyLabel} numberOfLines={2}>
-                  {row.label}
+            {historyRows.length === 0 ? (
+              <View style={styles.historyRow}>
+                <Text style={styles.historyLabel}>
+                  Belum ada informasi penting (Waspada ke atas / laporan gempa & longsor baru). Ubah filter ke "Semua info" di Pengaturan untuk melihat pantauan rutin.
                 </Text>
-                <Text style={styles.historyDate}>{row.dateShort}</Text>
-              </MorphPressable>
-            ))}
+              </View>
+            ) : (
+              historyRows.map((row, idx) => (
+                <MorphPressable
+                  key={row.hazard.id}
+                  onPress={() => onOpenDetail(row.hazard)}
+                  style={[
+                    styles.historyRow,
+                    idx < historyRows.length - 1 && styles.checkRowDivider,
+                  ]}
+                >
+                  <Text style={styles.historyLabel} numberOfLines={2}>
+                    {row.label}
+                  </Text>
+                  <Text style={styles.historyDate}>{row.dateShort}</Text>
+                </MorphPressable>
+              ))
+            )}
           </View>
         </View>
 

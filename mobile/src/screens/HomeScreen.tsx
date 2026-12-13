@@ -48,6 +48,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     speakingSource,
     activeVoiceTranscript,
     refreshSummary,
+    setAlertFilterMode,
     playSummaryAudio,
     stopAudio,
   } = useApp();
@@ -64,14 +65,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setRefreshing(false);
   };
 
+  const isImportantHazard = (hazard: HazardCardData): boolean => {
+    if (hazard.category === 'volcano') {
+      return (hazard.officialLevel ?? 1) >= 2 || hazard.hasNewInfo;
+    }
+    return hazard.hasNewInfo;
+  };
+
   const enabledHazards: HazardCardData[] = summary
     ? region.relevantHazards
         .filter((cat) => settings.enabledHazards[cat])
         .map((cat) => summary.hazards[cat])
     : [];
 
-  const primaryTwoHazards = enabledHazards.slice(0, 2);
-  const extraHazards = enabledHazards.slice(2);
+  const visibleHazards: HazardCardData[] =
+    settings.alertFilterMode === 'important'
+      ? enabledHazards.filter(isImportantHazard)
+      : enabledHazards;
+
+  const primaryTwoHazards = visibleHazards.slice(0, 2);
+  const extraHazards = visibleHazards.slice(2);
 
   const volcanoShortTitle = region.nearestVolcanoCodes.includes('TEL')
     ? 'Bur Ni Telong'
@@ -215,15 +228,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         )}
 
-        {/* Regional MAGMA Hazard Cards (respecting Settings enabledHazards filter) */}
+        {/* Regional MAGMA Hazard Cards (respecting Settings enabledHazards + alertFilterMode) */}
         {!summary ? (
           <View style={styles.emptyHazardCard}>
             <Text style={styles.hazardCardValue}>Memuat informasi resmi MAGMA...</Text>
           </View>
-        ) : primaryTwoHazards.length === 0 ? (
+        ) : enabledHazards.length === 0 ? (
           <View style={styles.emptyHazardCard}>
             <Text style={styles.hazardCardValue}>
               Semua kategori bencana dimatikan di Pengaturan.
+            </Text>
+          </View>
+        ) : visibleHazards.length === 0 && settings.alertFilterMode === 'important' ? (
+          <View style={styles.importantCalmCard}>
+            <View style={styles.importantCalmHeader}>
+              <View style={styles.importantCalmBadge}>
+                <Text style={styles.importantCalmBadgeText}>Filter: Yang penting</Text>
+              </View>
+              <MorphPressable
+                onPress={() => setAlertFilterMode('all')}
+                style={styles.showAllLink}
+                accessibilityRole="button"
+              >
+                <Text style={styles.showAllLinkText}>Lihat semua info</Text>
+              </MorphPressable>
+            </View>
+            <Text style={styles.importantCalmTitle}>
+              Belum ada info penting di {region.shortName}
+            </Text>
+            <Text style={styles.hazardCardValue}>
+              Tidak ada status Waspada ke atas, erupsi, atau laporan gempa & longsor baru.
             </Text>
           </View>
         ) : (
@@ -591,6 +625,50 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 16,
     alignItems: 'center',
+  },
+  importantCalmCard: {
+    backgroundColor: Palette.white,
+    borderRadius: 24,
+    padding: 18,
+    gap: 8,
+    shadowColor: '#0A1C54',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  importantCalmHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  importantCalmBadge: {
+    backgroundColor: '#EBF2FF',
+    borderRadius: Radii.full,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  importantCalmBadgeText: {
+    ...Typography.labelSm,
+    fontSize: 11,
+    color: Palette.cobaltPrimary,
+  },
+  showAllLink: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radii.full,
+    backgroundColor: Palette.navyPill,
+  },
+  showAllLinkText: {
+    ...Typography.labelSm,
+    fontSize: 11,
+    color: Palette.white,
+  },
+  importantCalmTitle: {
+    ...Typography.titleMd,
+    fontSize: 15.5,
+    color: Palette.inkPrimary,
   },
   extraHazardCard: {
     backgroundColor: Palette.white,

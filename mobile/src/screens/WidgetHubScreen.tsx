@@ -68,6 +68,7 @@ export const WidgetHubScreen: React.FC<WidgetHubScreenProps> = ({ onBack }) => {
       language: settings.voiceLanguage,
       quietHoursEnabled: settings.quietHoursEnabled,
       overrideQuietForSiagaAwas: settings.overrideQuietForSiagaAwas,
+      alertFilterMode: settings.alertFilterMode,
     });
     triggerLayoutMorph();
     setNotifFeedback(res.message);

@@ -87,7 +87,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(Spacing.xl, insets.bottom + Spacing.md) },
+          { paddingBottom: Math.max(Spacing.xl + 20, insets.bottom + Spacing.lg + 8) },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -108,7 +108,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             variant="dark"
           />
           <Text style={styles.filterCaption}>
-            Waspada ke atas, erupsi, laporan gempa & longsor
+            {settings.alertFilterMode === 'important'
+              ? 'Hanya Waspada (Level II) ke atas, erupsi, serta laporan gempa & longsor baru'
+              : 'Semua pembaruan MAGMA, termasuk status Level I (Normal) & pantauan rutin'}
           </Text>
         </View>
 

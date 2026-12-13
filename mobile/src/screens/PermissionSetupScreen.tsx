@@ -72,6 +72,7 @@ export const PermissionSetupScreen: React.FC<PermissionSetupScreenProps> = ({
         language: settings.voiceLanguage,
         quietHoursEnabled: settings.quietHoursEnabled,
         overrideQuietForSiagaAwas: settings.overrideQuietForSiagaAwas,
+        alertFilterMode: settings.alertFilterMode,
       });
       setStatusNote(notif.message);
     }
