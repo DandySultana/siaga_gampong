@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AttributionFooter } from '../components/AttributionFooter';
+import { GradientSurface } from '../components/GradientSurface';
+import { MorphPressable } from '../components/MorphPrimitives';
 import { RegionMapCard } from '../components/RegionMapCard';
 import { VoiceTranscriptBanner } from '../components/VoiceTranscriptBanner';
 import { useApp } from '../context/AppContext';
 import { getVoiceLanguageLabel } from '../data/voiceScripts';
 import { fetchHazardDetail } from '../services/apiClient';
-import { Colors, Radii, Spacing, Typography } from '../theme/tokens';
+import { Palette, Radii, Shadows, Spacing, Typography } from '../theme/tokens';
 import { HazardCardData } from '../types/geohazard';
 
 interface DetailScreenProps {
@@ -30,9 +32,13 @@ function getCategoryIcon(
 }
 
 /**
- * Screen 3 — Detail Informasi (faithful to 3._detail_informasi/code.html)
+ * Detail Informasi — Full official MAGMA details, PVMBG metadata, action steps, and map.
+ * Styled to match the cobalt + ice-blue REDESIGN_APLIKASI.pdf visual language.
  */
-export const DetailScreen: React.FC<DetailScreenProps> = ({ hazard: initialHazard, onBack }) => {
+export const DetailScreen: React.FC<DetailScreenProps> = ({
+  hazard: initialHazard,
+  onBack,
+}) => {
   const insets = useSafeAreaInsets();
   const {
     summary,
@@ -58,11 +64,11 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({ hazard: initialHazar
     };
   }, [initialHazard, summary, settings.simulateOfflineMode]);
 
-  const regionName = summary?.regionName ?? 'Bener Meriah';
+  const regionName = summary?.regionName ?? 'Banda Aceh';
   const isOffline = summary?.isOfflineCache ?? false;
 
   return (
-    <View style={styles.root}>
+    <GradientSurface preset="light_ice_glow" style={styles.root}>
       {/* Contextual Header */}
       <View
         style={[
@@ -70,15 +76,16 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({ hazard: initialHazar
           { paddingTop: Math.max(Spacing.lg, insets.top + Spacing.sm) },
         ]}
       >
-        <Pressable
+        <MorphPressable
           onPress={onBack}
-          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          style={styles.backButton}
           accessibilityRole="button"
-          accessibilityLabel="Kembali ke beranda"
+          accessibilityLabel="Kembali"
         >
-          <MaterialIcons name="arrow-back" size={22} color={Colors.light.onSurface} />
-        </Pressable>
+          <MaterialIcons name="arrow-back" size={20} color={Palette.inkPrimary} />
+        </MorphPressable>
         <Text style={styles.headerTitle}>Detail informasi</Text>
+        <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView
@@ -86,22 +93,21 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({ hazard: initialHazar
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Category, Time, Title, Full Description */}
         <View style={styles.heroSection}>
           <View style={styles.metaRow}>
             <View
               style={[
                 styles.categoryBadge,
-                hazard.hasNewInfo ? styles.categoryBadgeWarning : styles.categoryBadgeNeutral,
+                hazard.hasNewInfo
+                  ? styles.categoryBadgeWarning
+                  : styles.categoryBadgeNeutral,
               ]}
             >
               <MaterialCommunityIcons
                 name={getCategoryIcon(hazard.category)}
                 size={15}
                 color={
-                  hazard.hasNewInfo
-                    ? Colors.light.onWarningContainer
-                    : Colors.light.onPrimaryContainer
+                  hazard.hasNewInfo ? Palette.warningAmber : Palette.cobaltPrimary
                 }
               />
               <Text
@@ -134,7 +140,7 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({ hazard: initialHazar
           ) : null}
         </View>
 
-        {/* 3-Step Action Guide (Official PVMBG / BPBD static guidance) */}
+        {/* Official PVMBG / BPBD Action Steps */}
         <View style={styles.guideCard}>
           <View style={styles.guideHeader}>
             <Text style={styles.guideTitle}>Yang perlu dilakukan</Text>
@@ -165,73 +171,75 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({ hazard: initialHazar
 
         {/* Quick Listen Detail Audio */}
         <View style={styles.audioStack}>
-          <Pressable
+          <MorphPressable
             onPress={() => playDetailAudio(hazard)}
-            style={({ pressed }) => [
+            style={[
               styles.audioButton,
               isPlayingHere && styles.audioButtonPlaying,
-              pressed && styles.pressed,
             ]}
             accessibilityRole="button"
           >
             <MaterialIcons
               name={isPlayingHere ? 'stop-circle' : 'volume-up'}
               size={20}
-              color={Colors.light.onPrimary}
+              color={Palette.white}
             />
             <Text style={styles.audioButtonText}>
               {isPlayingHere
                 ? 'Hentikan suara'
                 : `Dengarkan detail (${getVoiceLanguageLabel(settings.voiceLanguage)})`}
             </Text>
-          </Pressable>
+          </MorphPressable>
 
           {isPlayingHere ? (
             <VoiceTranscriptBanner
               transcript={activeVoiceTranscript}
               language={settings.voiceLanguage}
               onStop={stopAudio}
+              variant="light"
             />
           ) : null}
         </View>
       </ScrollView>
 
-      {/* Fixed 3-Line Attribution Footer */}
       <AttributionFooter
         updatedAtDisplay={hazard.publishedAtDisplay}
         isOfflineCache={isOffline}
         isStaleCache={summary?.isStaleCache ?? false}
         bottomInset={insets.bottom}
+        variant="light"
       />
-    </View>
+    </GradientSurface>
   );
 };
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Colors.light.surface,
   },
   header: {
     paddingHorizontal: Spacing.pageMargin,
     paddingBottom: Spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm + 4,
+    justifyContent: 'space-between',
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.light.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: Palette.white,
     alignItems: 'center',
     justifyContent: 'center',
+    ...Shadows.softCard,
   },
   headerTitle: {
     ...Typography.titleLg,
-    color: Colors.light.onSurface,
+    fontSize: 19,
+    color: Palette.inkPrimary,
+  },
+  headerSpacer: {
+    width: 42,
   },
   scroll: {
     flex: 1,
@@ -254,36 +262,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
-    paddingHorizontal: Spacing.sm + 2,
-    paddingVertical: Spacing.xs,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     borderRadius: Radii.full,
   },
   categoryBadgeWarning: {
-    backgroundColor: Colors.light.warningContainer,
+    backgroundColor: Palette.warningAmberBg,
   },
   categoryBadgeNeutral: {
-    backgroundColor: Colors.light.primaryContainer,
+    backgroundColor: Palette.cobaltSoft,
   },
   categoryBadgeText: {
     ...Typography.labelSm,
   },
   categoryBadgeTextWarning: {
-    color: Colors.light.onWarningContainer,
+    color: Palette.warningAmber,
   },
   categoryBadgeTextNeutral: {
-    color: Colors.light.onPrimaryContainer,
+    color: Palette.cobaltPrimary,
   },
   timestampText: {
     ...Typography.monoSm,
-    color: Colors.light.onSurfaceVariant,
+    color: Palette.inkSecondary,
   },
   title: {
     ...Typography.headlineLg,
-    color: Colors.light.onSurface,
+    color: Palette.inkPrimary,
   },
   description: {
     ...Typography.bodyLg,
-    color: Colors.light.onSurfaceVariant,
+    color: Palette.inkSecondary,
   },
   metaGrid: {
     flexDirection: 'row',
@@ -292,43 +300,45 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.xs,
   },
   metaChip: {
-    backgroundColor: Colors.light.surfaceContainerLowest,
+    backgroundColor: Palette.white,
     borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
+    borderColor: Palette.hairlineLight,
     borderRadius: Radii.md,
     paddingHorizontal: Spacing.sm + 4,
     paddingVertical: Spacing.sm,
     minWidth: '47%',
     flexGrow: 1,
     gap: 2,
+    ...Shadows.softCard,
   },
   metaChipLabel: {
     ...Typography.labelSm,
     fontSize: 11,
-    color: Colors.light.onSurfaceVariant,
+    color: Palette.inkSecondary,
   },
   metaChipValue: {
     ...Typography.labelMd,
-    color: Colors.light.onSurface,
+    color: Palette.inkPrimary,
   },
   guideCard: {
-    backgroundColor: Colors.light.surfaceContainerLowest,
+    backgroundColor: Palette.white,
     borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
-    borderRadius: Radii.lg,
-    padding: Spacing.md,
+    borderColor: Palette.hairlineLight,
+    borderRadius: Radii.xl,
+    padding: Spacing.md + 2,
     gap: Spacing.md,
+    ...Shadows.softCard,
   },
   guideHeader: {
     gap: 2,
   },
   guideTitle: {
     ...Typography.titleLg,
-    color: Colors.light.onSurface,
+    color: Palette.inkPrimary,
   },
   guideSource: {
     ...Typography.bodySm,
-    color: Colors.light.onSurfaceVariant,
+    color: Palette.inkSecondary,
   },
   stepList: {
     gap: Spacing.md,
@@ -342,17 +352,17 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: Colors.light.primaryContainer,
+    backgroundColor: Palette.cobaltSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepNumberText: {
     ...Typography.labelMd,
-    color: Colors.light.onPrimaryContainer,
+    color: Palette.cobaltPrimary,
   },
   stepText: {
     ...Typography.bodyMd,
-    color: Colors.light.onSurface,
+    color: Palette.inkPrimary,
     flex: 1,
   },
   audioStack: {
@@ -360,9 +370,9 @@ const styles = StyleSheet.create({
   },
   audioButton: {
     width: '100%',
-    minHeight: 48,
-    borderRadius: Radii.md,
-    backgroundColor: Colors.light.primary,
+    minHeight: 54,
+    borderRadius: Radii.full,
+    backgroundColor: Palette.navyPill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -370,13 +380,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
   audioButtonPlaying: {
-    backgroundColor: Colors.light.secondary,
+    backgroundColor: Palette.emergencyRed,
   },
   audioButtonText: {
-    ...Typography.labelMd,
-    color: Colors.light.onPrimary,
-  },
-  pressed: {
-    opacity: 0.9,
+    ...Typography.labelLg,
+    color: Palette.white,
   },
 });

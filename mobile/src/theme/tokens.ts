@@ -1,76 +1,188 @@
 /**
- * Design system tokens extracted from Siaga Gampong Stitch UI mockups.
- * Preserves exact Material-3 inspired color roles, typography scale, spacing, and radii.
+ * Design tokens for Siaga Gampong — Redesigned Dual-Mode System
+ * Faithful to REDESIGN_APLIKASI.pdf (Reguler + Mode Mudah / Lansia 60+)
+ * High contrast, deep cobalt-navy & ice-blue visual language, zero clutter.
  */
 
+export const Palette = {
+  // Deep Navy / Cobalt Dark Theme
+  navyBg: '#060E28',
+  navyMid: '#0A1845',
+  navyGlow: '#143CA8',
+  navySurface: '#0B1638',
+  navyCard: '#0E1D4B',
+  navyPill: '#091538',
+  navyBorder: 'rgba(255, 255, 255, 0.16)',
+
+  // Cobalt / Royal Blue Accents
+  cobaltPrimary: '#1646C8',
+  cobaltBright: '#1E54E5',
+  cobaltDeep: '#0D2A80',
+  cobaltSoft: '#E3ECFF',
+  cobaltSoftBorder: '#C7D8FF',
+  cobaltMutedText: '#9DB8F5',
+
+  // Ice-Blue Light Theme
+  iceBg: '#F6F9FF',
+  iceGlow: '#DCE7FF',
+  white: '#FFFFFF',
+  inkPrimary: '#0B1536',
+  inkSecondary: '#5A6785',
+  inkMuted: '#8B97B2',
+  hairlineLight: '#E3E9F6',
+
+  // Glassmorphism (on Dark Navy screens)
+  glassBg: 'rgba(255, 255, 255, 0.08)',
+  glassBgStrong: 'rgba(255, 255, 255, 0.13)',
+  glassBorder: 'rgba(255, 255, 255, 0.16)',
+
+  // Elderly (60+) Ultra High-Contrast Palette
+  elderlyBg: '#060F2D',
+  elderlyOrangeTop: '#B54E0C',
+  elderlyOrangeBottom: '#7E3203',
+  elderlySafeGreen: '#86EFAC',
+  elderlySafeText: '#064E3B',
+  elderlyHelpYellow: '#FDE68A',
+  elderlyHelpText: '#451A03',
+  elderlyVoiceYellow: '#FACC15',
+  elderlyBlueCard: '#1A52DB',
+
+  // Semantic Status Colors
+  emergencyRed: '#C81E1E',
+  emergencyRedDeep: '#991B1B',
+  normalGreen: '#15803D',
+  normalGreenSoft: '#DCFCE7',
+  warningAmber: '#B45309',
+  warningAmberLight: '#FDE68A',
+  warningAmberBg: '#FEF3C7',
+} as const;
+
+/**
+ * Legacy compatibility alias used by secondary components (e.g. RegionMapCard, DetailScreen).
+ */
 export const Colors = {
   light: {
-    primary: '#005C55',
-    onPrimary: '#FFFFFF',
-    primaryContainer: '#D6F5F0',
-    onPrimaryContainer: '#003733',
-    secondary: '#466460',
-    onSecondary: '#FFFFFF',
-    secondaryContainer: '#E2ECEA',
-    onSecondaryContainer: '#1F3532',
-    tertiary: '#904D00',
-    onTertiary: '#FFFFFF',
-    tertiaryContainer: '#FFEDE3',
-    onTertiaryContainer: '#4D2600',
-    warning: '#B45309',
-    onWarning: '#FFFFFF',
-    warningContainer: '#FEF3C7',
+    primary: Palette.cobaltPrimary,
+    onPrimary: Palette.white,
+    primaryContainer: Palette.cobaltSoft,
+    onPrimaryContainer: Palette.cobaltDeep,
+    secondary: Palette.navyPill,
+    onSecondary: Palette.white,
+    warning: Palette.warningAmber,
+    warningContainer: Palette.warningAmberBg,
     onWarningContainer: '#78350F',
-    danger: '#B91C1C',
+    error: Palette.emergencyRed,
+    onError: Palette.white,
     dangerContainer: '#FEE2E2',
-    onDangerContainer: '#7F1D1D',
-    background: '#F8F9FA',
-    onBackground: '#111827',
-    surface: '#F8F9FA',
-    surfaceContainerLowest: '#FFFFFF',
-    surfaceContainerLow: '#F1F3F5',
-    surfaceContainer: '#E5E7EB',
-    surfaceContainerHigh: '#D1D5DB',
-    onSurface: '#111827',
-    onSurfaceVariant: '#4B5563',
-    outline: '#6B7280',
-    outlineVariant: '#D1D5DB',
-    inverseSurface: '#1F2937',
-    inverseOnSurface: '#F9FAFB',
-    weatherBg: '#EFF6FF',
-    weatherBorder: '#BFDBFE',
-    weatherText: '#1E40AF',
+    inverseSurface: Palette.navySurface,
+    inverseOnSurface: Palette.white,
+    surface: Palette.iceBg,
+    surfaceContainerLowest: Palette.white,
+    surfaceContainerLow: '#EFF4FF',
+    surfaceContainer: '#E4ECFF',
+    onSurface: Palette.inkPrimary,
+    onSurfaceVariant: Palette.inkSecondary,
+    outline: '#B8C5E0',
+    outlineVariant: Palette.hairlineLight,
   },
-  dark: {
-    primary: '#80D5CB',
-    onPrimary: '#003733',
-    primaryContainer: '#0F766E',
-    onPrimaryContainer: '#D6F5F0',
-    secondary: '#ACCDC8',
-    onSecondary: '#173532',
-    secondaryContainer: '#304E4B',
-    onSecondaryContainer: '#C8E9E4',
-    tertiary: '#FFB77D',
-    onTertiary: '#4D2600',
-    tertiaryContainer: '#6E3900',
-    onTertiaryContainer: '#FFEDE3',
-    warning: '#FBBF24',
-    onWarning: '#451A03',
-    warningContainer: '#451A03',
-    onWarningContainer: '#FEF3C7',
-    background: '#111827',
-    onBackground: '#F9FAFB',
-    surface: '#111827',
-    surfaceContainerLowest: '#0B111E',
-    surfaceContainerLow: '#1F2937',
-    surfaceContainer: '#374151',
-    surfaceContainerHigh: '#4B5563',
-    onSurface: '#F9FAFB',
-    onSurfaceVariant: '#D1D5DB',
-    outline: '#9CA3AF',
-    outlineVariant: '#4B5563',
-    inverseSurface: '#F9FAFB',
-    inverseOnSurface: '#111827',
+} as const;
+
+export const FontFamilies = {
+  heading: 'Poppins_700Bold',
+  headingSemi: 'Poppins_600SemiBold',
+  body: 'Lato_400Regular',
+  bodyBold: 'Lato_700Bold',
+  mono: 'SourceCodePro_500Medium',
+} as const;
+
+export const Typography = {
+  displayLg: {
+    fontFamily: FontFamilies.heading,
+    fontSize: 34,
+    lineHeight: 42,
+    letterSpacing: -0.6,
+  },
+  displayMd: {
+    fontFamily: FontFamilies.heading,
+    fontSize: 28,
+    lineHeight: 35,
+    letterSpacing: -0.4,
+  },
+  headlineLg: {
+    fontFamily: FontFamilies.heading,
+    fontSize: 24,
+    lineHeight: 31,
+    letterSpacing: -0.3,
+  },
+  headlineMd: {
+    fontFamily: FontFamilies.heading,
+    fontSize: 21,
+    lineHeight: 27,
+    letterSpacing: -0.2,
+  },
+  titleLg: {
+    fontFamily: FontFamilies.headingSemi,
+    fontSize: 18,
+    lineHeight: 24,
+    letterSpacing: -0.1,
+  },
+  titleMd: {
+    fontFamily: FontFamilies.headingSemi,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  bodyLg: {
+    fontFamily: FontFamilies.body,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  bodyMd: {
+    fontFamily: FontFamilies.body,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  bodySm: {
+    fontFamily: FontFamilies.body,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  labelLg: {
+    fontFamily: FontFamilies.headingSemi,
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  labelMd: {
+    fontFamily: FontFamilies.bodyBold,
+    fontSize: 14,
+    lineHeight: 18,
+  },
+  labelSm: {
+    fontFamily: FontFamilies.bodyBold,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  monoSm: {
+    fontFamily: FontFamilies.mono,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  // Extra-large Lansia (60+) high-legibility presets
+  elderlyHero: {
+    fontFamily: FontFamilies.heading,
+    fontSize: 38,
+    lineHeight: 46,
+    letterSpacing: -0.6,
+  },
+  elderlyButton: {
+    fontFamily: FontFamilies.heading,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.3,
+  },
+  elderlyStep: {
+    fontFamily: FontFamilies.headingSemi,
+    fontSize: 23,
+    lineHeight: 30,
   },
 } as const;
 
@@ -80,96 +192,37 @@ export const Spacing = {
   md: 16,
   lg: 24,
   xl: 32,
-  section: 28,
   pageMargin: 20,
 } as const;
 
 export const Radii = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  full: 9999,
+  sm: 10,
+  md: 16,
+  lg: 22,
+  xl: 28,
+  full: 999,
 } as const;
 
-export const FontFamily = {
-  headlineSemiBold: 'Poppins_600SemiBold',
-  headlineBold: 'Poppins_700Bold',
-  bodyRegular: 'Lato_400Regular',
-  bodyBold: 'Lato_700Bold',
-  monoMedium: 'SourceCodePro_500Medium',
-} as const;
-
-export const Typography = {
-  displayLg: {
-    fontFamily: FontFamily.headlineBold,
-    fontSize: 36,
-    lineHeight: 44,
-    letterSpacing: -0.5,
+export const Shadows = {
+  softCard: {
+    shadowColor: '#0A1C54',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 4,
   },
-  displayLgMobile: {
-    fontFamily: FontFamily.headlineBold,
-    fontSize: 28,
-    lineHeight: 36,
-    letterSpacing: -0.25,
+  floatingPill: {
+    shadowColor: '#060E28',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    elevation: 8,
   },
-  headlineLg: {
-    fontFamily: FontFamily.headlineSemiBold,
-    fontSize: 24,
-    lineHeight: 32,
-    letterSpacing: -0.2,
-  },
-  headlineMd: {
-    fontFamily: FontFamily.headlineSemiBold,
-    fontSize: 20,
-    lineHeight: 28,
-  },
-  titleLg: {
-    fontFamily: FontFamily.headlineSemiBold,
-    fontSize: 18,
-    lineHeight: 26,
-  },
-  titleMd: {
-    fontFamily: FontFamily.bodyBold,
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  bodyLg: {
-    fontFamily: FontFamily.bodyRegular,
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  bodyMd: {
-    fontFamily: FontFamily.bodyRegular,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  bodySm: {
-    fontFamily: FontFamily.bodyRegular,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  labelLg: {
-    fontFamily: FontFamily.bodyBold,
-    fontSize: 16,
-    lineHeight: 22,
-    letterSpacing: 0.1,
-  },
-  labelMd: {
-    fontFamily: FontFamily.bodyBold,
-    fontSize: 14,
-    lineHeight: 20,
-    letterSpacing: 0.1,
-  },
-  labelSm: {
-    fontFamily: FontFamily.bodyBold,
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: 0.2,
-  },
-  monoSm: {
-    fontFamily: FontFamily.monoMedium,
-    fontSize: 13,
-    lineHeight: 18,
+  blueGlow: {
+    shadowColor: '#1646C8',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.36,
+    shadowRadius: 24,
+    elevation: 10,
   },
 } as const;

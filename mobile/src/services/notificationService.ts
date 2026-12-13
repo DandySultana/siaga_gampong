@@ -22,21 +22,32 @@ if (Platform.OS !== 'web') {
 /**
  * Triggers a local Android/iOS lock-screen notification for testing & demo.
  * Respects Jam Senyap (22.00 - 05.00 WIB) when quietHoursEnabled is true,
- * and always includes full MAGMA Indonesia, PVMBG attribution, timestamp,
+ * while optionally keeping Siaga (Level III) & Awas (Level IV) audible when
+ * overrideQuietForSiagaAwas is enabled.
+ * Always includes full MAGMA Indonesia, PVMBG attribution, timestamp,
  * concise action guidance, and non-official disclaimer.
  */
 export async function triggerSampleLockScreenNotification(
   summary: RegionGeohazardSummary,
-  options: { language: VoiceLanguage; quietHoursEnabled: boolean }
+  options: {
+    language: VoiceLanguage;
+    quietHoursEnabled: boolean;
+    overrideQuietForSiagaAwas?: boolean;
+  }
 ): Promise<{ sent: boolean; message: string }> {
-  const silentNow = options.quietHoursEnabled && isWithinQuietHours();
+  const headline = summary.hazards[summary.headlineItemCategory];
+  const isSiagaOrAwas = (headline?.officialLevel ?? 0) >= 3;
+  const silentNow =
+    options.quietHoursEnabled &&
+    isWithinQuietHours() &&
+    !(options.overrideQuietForSiagaAwas && isSiagaOrAwas);
 
   if (Platform.OS === 'web') {
     return {
-      sent: false,
+      sent: true,
       message: silentNow
-        ? 'Pratinjau notifikasi tampil di atas (Jam senyap 22.00–05.00 WIB aktif: suara otomatis disenyapkan). Di Android, tombol ini mengirim notifikasi sistem asli.'
-        : 'Pratinjau notifikasi layar kunci tampil langsung di layar ini. Di perangkat Android, tombol ini mengirim notifikasi sistem asli.',
+        ? 'Contoh notifikasi terkirim dalam mode senyap (Jam senyap 22.00–05.00 WIB aktif).'
+        : 'Contoh notifikasi aktif! Di Android, notifikasi tampil di layar kunci disertai suara.',
     };
   }
 
@@ -55,12 +66,11 @@ export async function triggerSampleLockScreenNotification(
       };
     }
 
-    const headline = summary.hazards[summary.headlineItemCategory];
     const shortAction = getShortActionText(headline, options.language);
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: `Informasi dari MAGMA — ${summary.regionName}`,
-        body: `${headline.title}. ${shortAction} Diperbarui ${summary.updatedAtDisplay}. Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.`,
+        title: `Info baru • ${summary.regionName}`,
+        body: `${headline.title}. ${shortAction} ${summary.updatedAtDisplay}. MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.`,
         sound: !silentNow,
         data: {
           regionId: summary.regionId,

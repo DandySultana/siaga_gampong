@@ -1,41 +1,47 @@
 import React from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
-import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GradientSurface } from '../components/GradientSurface';
+import {
+  MorphPressable,
+  MorphSegmentedControl,
+} from '../components/MorphPrimitives';
 import { VoiceTranscriptBanner } from '../components/VoiceTranscriptBanner';
 import { useApp } from '../context/AppContext';
-import { getRegionById } from '../data/regions';
-import { isWithinQuietHours } from '../services/voiceService';
-import { Colors, Radii, Spacing, Typography } from '../theme/tokens';
-import { VoiceLanguage } from '../types/geohazard';
+import { Palette, Radii, Spacing, Typography } from '../theme/tokens';
+import { AlertFilterMode, VoiceLanguage } from '../types/geohazard';
 
 interface SettingsScreenProps {
   onBack: () => void;
-  onChangeRegion: () => void;
-  onOpenPreviewHub: () => void;
+  onOpenPermissionCheck: () => void;
+  onOpenFamily: () => void;
+  onSwitchToElderly: () => void;
 }
 
-const VOICE_OPTIONS: { id: VoiceLanguage; label: string }[] = [
-  { id: 'id', label: 'Indonesia' },
-  { id: 'aceh', label: 'Aceh' },
-  { id: 'gayo', label: 'Gayo' },
+const LANG_OPTIONS: { value: VoiceLanguage; label: string }[] = [
+  { value: 'id', label: 'Indonesia' },
+  { value: 'aceh', label: 'Aceh' },
+  { value: 'gayo', label: 'Gayo' },
+];
+
+const FILTER_OPTIONS: { value: AlertFilterMode; label: string }[] = [
+  { value: 'important', label: 'Yang penting' },
+  { value: 'all', label: 'Semua info' },
 ];
 
 /**
- * Screen 4 — Pengaturan (faithful to 4._pengaturan/code.html)
+ * Page 18 — Pengaturan (REDESIGN_APLIKASI.pdf)
+ * Dark navy glow, smooth morphing language & alert filter pills, Volume slider,
+ * hazard & quiet-hours toggles, 3 shortcut pills (Cek notifikasi, Keluarga, Mode mudah),
+ * and bottom white pill "Uji suara".
  */
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onBack,
-  onChangeRegion,
-  onOpenPreviewHub,
+  onOpenPermissionCheck,
+  onOpenFamily,
+  onSwitchToElderly,
 }) => {
   const insets = useSafeAreaInsets();
   const {
@@ -43,439 +49,349 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     isSpeaking,
     speakingSource,
     activeVoiceTranscript,
-    toggleHazard,
     setVoiceLanguage,
+    setAlertFilterMode,
     setVoiceVolume,
+    toggleHazard,
     toggleQuietHours,
+    toggleOverrideQuietForSiagaAwas,
     toggleSimulateOffline,
     playTestAudio,
     stopAudio,
   } = useApp();
-  const quietNow = settings.quietHoursEnabled && isWithinQuietHours();
 
-  const regionName = settings.selectedRegionId
-    ? getRegionById(settings.selectedRegionId).name
-    : 'Bener Meriah';
-  const isTestingAudio = isSpeaking && speakingSource === 'test';
+  const isPlayingTest = isSpeaking && speakingSource === 'test';
 
   return (
-    <View style={styles.root}>
-      {/* Contextual Header */}
+    <GradientSurface preset="dark_navy_glow" style={styles.root}>
+      {/* Top Bar */}
       <View
         style={[
           styles.header,
           { paddingTop: Math.max(Spacing.lg, insets.top + Spacing.sm) },
         ]}
       >
-        <Pressable
+        <MorphPressable
           onPress={onBack}
-          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          style={styles.backPill}
           accessibilityRole="button"
-          accessibilityLabel="Kembali ke beranda"
         >
-          <MaterialIcons name="arrow-back" size={22} color={Colors.light.onSurface} />
-        </Pressable>
+          <MaterialIcons name="arrow-back" size={18} color={Palette.white} />
+          <Text style={styles.backPillText}>Kembali</Text>
+        </MorphPressable>
         <Text style={styles.headerTitle}>Pengaturan</Text>
+        <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(Spacing.xl, insets.bottom + Spacing.md) },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Daerah Pilihan */}
-        <View style={styles.regionCard}>
-          <View style={styles.regionInfo}>
-            <Text style={styles.smallLabel}>Daerah pilihan</Text>
-            <Text style={styles.regionName}>{regionName}</Text>
+        {/* Language Morph Switcher */}
+        <MorphSegmentedControl
+          options={LANG_OPTIONS}
+          value={settings.voiceLanguage}
+          onChange={(lang) => setVoiceLanguage(lang)}
+          variant="dark"
+        />
+
+        {/* Alert Importance Filter Morph Switcher */}
+        <View style={styles.filterBlock}>
+          <MorphSegmentedControl
+            options={FILTER_OPTIONS}
+            value={settings.alertFilterMode}
+            onChange={(mode) => setAlertFilterMode(mode)}
+            variant="dark"
+          />
+          <Text style={styles.filterCaption}>
+            Waspada ke atas, erupsi, laporan gempa & longsor
+          </Text>
+        </View>
+
+        {/* Volume Glass Card */}
+        <View style={styles.glassCard}>
+          <View style={styles.volumeTop}>
+            <Text style={styles.cardLabel}>Volume</Text>
+            <Text style={styles.volumeVal}>{settings.voiceVolume}%</Text>
           </View>
-          <Pressable
-            onPress={onChangeRegion}
-            style={({ pressed }) => [styles.changeBtn, pressed && styles.pressed]}
+          <Slider
+            minimumValue={0}
+            maximumValue={100}
+            step={5}
+            value={settings.voiceVolume}
+            onValueChange={(v) => setVoiceVolume(v)}
+            minimumTrackTintColor="#60A5FA"
+            maximumTrackTintColor="rgba(255,255,255,0.22)"
+            thumbTintColor={Palette.white}
+          />
+        </View>
+
+        {/* Hazard & Quiet Hours Toggles Glass Card */}
+        <View style={styles.glassCardNoPad}>
+          {[
+            {
+              label: 'Gempa bumi',
+              value: settings.enabledHazards.earthquake,
+              onToggle: () => toggleHazard('earthquake'),
+            },
+            {
+              label: 'Longsor',
+              value: settings.enabledHazards.ground_movement,
+              onToggle: () => toggleHazard('ground_movement'),
+            },
+            {
+              label: 'Gunung api',
+              value: settings.enabledHazards.volcano,
+              onToggle: () => toggleHazard('volcano'),
+            },
+            {
+              label: 'Senyap 22.00–05.00',
+              value: settings.quietHoursEnabled,
+              onToggle: toggleQuietHours,
+            },
+            {
+              label: 'Siaga & Awas tetap bunyi',
+              value: settings.overrideQuietForSiagaAwas,
+              onToggle: toggleOverrideQuietForSiagaAwas,
+            },
+            {
+              label: 'Simulasi mode offline',
+              value: settings.simulateOfflineMode,
+              onToggle: toggleSimulateOffline,
+            },
+          ].map((item, idx, arr) => (
+            <View
+              key={item.label}
+              style={[
+                styles.toggleRow,
+                idx < arr.length - 1 && styles.toggleDivider,
+              ]}
+            >
+              <Text style={styles.toggleLabel}>{item.label}</Text>
+              <Switch
+                value={item.value}
+                onValueChange={item.onToggle}
+                trackColor={{
+                  false: 'rgba(255,255,255,0.2)',
+                  true: '#2563EB',
+                }}
+                thumbColor={Palette.white}
+              />
+            </View>
+          ))}
+        </View>
+
+        {/* 3 Shortcut Pills: Cek notifikasi | Keluarga | Mode mudah */}
+        <View style={styles.shortcutRow}>
+          <MorphPressable
+            onPress={onOpenPermissionCheck}
+            style={styles.shortcutPill}
           >
-            <Text style={styles.changeBtnText}>Ubah</Text>
-          </Pressable>
-        </View>
-
-        {/* Pilihan Jenis Bencana */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Jenis bencana</Text>
-
-          <View style={styles.toggleRow}>
-            <Text style={styles.toggleLabel}>Gempa bumi</Text>
-            <Switch
-              value={settings.enabledHazards.earthquake}
-              onValueChange={() => toggleHazard('earthquake')}
-              trackColor={{
-                false: Colors.light.surfaceContainerHigh,
-                true: Colors.light.primary,
-              }}
-              thumbColor={Colors.light.onPrimary}
-            />
-          </View>
-
-          <View style={styles.toggleRow}>
-            <Text style={styles.toggleLabel}>Gerakan tanah</Text>
-            <Switch
-              value={settings.enabledHazards.ground_movement}
-              onValueChange={() => toggleHazard('ground_movement')}
-              trackColor={{
-                false: Colors.light.surfaceContainerHigh,
-                true: Colors.light.primary,
-              }}
-              thumbColor={Colors.light.onPrimary}
-            />
-          </View>
-
-          <View style={styles.toggleRow}>
-            <Text style={styles.toggleLabel}>Gunung api</Text>
-            <Switch
-              value={settings.enabledHazards.volcano}
-              onValueChange={() => toggleHazard('volcano')}
-              trackColor={{
-                false: Colors.light.surfaceContainerHigh,
-                true: Colors.light.primary,
-              }}
-              thumbColor={Colors.light.onPrimary}
-            />
-          </View>
-        </View>
-
-        {/* Bahasa Suara, Volume & Jam Senyap */}
-        <View style={styles.card}>
-          <View style={styles.subSection}>
-            <Text style={styles.sectionTitle}>Bahasa suara</Text>
-            <View style={styles.langGrid}>
-              {VOICE_OPTIONS.map((opt) => {
-                const active = settings.voiceLanguage === opt.id;
-                return (
-                  <Pressable
-                    key={opt.id}
-                    onPress={() => setVoiceLanguage(opt.id)}
-                    style={({ pressed }) => [
-                      styles.langButton,
-                      active ? styles.langButtonActive : styles.langButtonIdle,
-                      pressed && styles.pressed,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text
-                      style={[
-                        styles.langButtonText,
-                        active ? styles.langButtonTextActive : styles.langButtonTextIdle,
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Volume Slider */}
-          <View style={styles.subSection}>
-            <View style={styles.sliderHeader}>
-              <Text style={styles.sectionTitle}>Volume suara</Text>
-              <Text style={styles.monoValue}>{settings.voiceVolume}%</Text>
-            </View>
-            <Slider
-              minimumValue={0}
-              maximumValue={100}
-              step={5}
-              value={settings.voiceVolume}
-              onValueChange={(val) => setVoiceVolume(val)}
-              minimumTrackTintColor={Colors.light.primary}
-              maximumTrackTintColor={Colors.light.surfaceContainer}
-              thumbTintColor={Colors.light.primary}
-            />
-          </View>
-
-          {/* Jam Senyap */}
-          <View style={styles.quietRow}>
-            <View style={styles.regionInfo}>
-              <Text style={styles.sectionTitle}>Jam senyap</Text>
-              <Text style={styles.monoSub}>{settings.quietHoursRange}</Text>
-              <Text style={styles.helperText}>
-                {!settings.quietHoursEnabled
-                  ? 'Nonaktif — notifikasi suara tetap berbunyi 24 jam'
-                  : quietNow
-                    ? 'Aktif sekarang — notifikasi otomatis disenyapkan'
-                    : 'Siaga — otomatis senyap pada 22.00 – 05.00 WIB'}
-              </Text>
-            </View>
-            <Switch
-              value={settings.quietHoursEnabled}
-              onValueChange={toggleQuietHours}
-              trackColor={{
-                false: Colors.light.surfaceContainerHigh,
-                true: Colors.light.primary,
-              }}
-              thumbColor={Colors.light.onPrimary}
-            />
-          </View>
-        </View>
-
-        {/* Offline Mode & Widget/Notification Preview Tools */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Simulasi & pratinjau</Text>
-
-          <View style={styles.toggleRow}>
-            <View style={styles.regionInfo}>
-              <Text style={styles.toggleLabel}>Mode offline (data arsip)</Text>
-              <Text style={styles.helperText}>
-                Uji tampilan data terakhir tersimpan tanpa koneksi internet
-              </Text>
-            </View>
-            <Switch
-              value={settings.simulateOfflineMode}
-              onValueChange={toggleSimulateOffline}
-              trackColor={{
-                false: Colors.light.surfaceContainerHigh,
-                true: Colors.light.warning,
-              }}
-              thumbColor={Colors.light.onPrimary}
-            />
-          </View>
-
-          <Pressable
-            onPress={onOpenPreviewHub}
-            style={({ pressed }) => [styles.previewRowBtn, pressed && styles.pressed]}
-          >
-            <MaterialCommunityIcons
-              name="widgets-outline"
-              size={20}
-              color={Colors.light.primary}
-            />
-            <Text style={styles.previewRowText}>
-              Pratinjau Widget Layar Utama & Notifikasi
+            <MaterialIcons name="notifications-none" size={18} color="#93C5FD" />
+            <Text style={styles.shortcutText} numberOfLines={1}>
+              Cek notifikasi
             </Text>
-            <MaterialIcons name="chevron-right" size={20} color={Colors.light.primary} />
-          </Pressable>
-        </View>
-      </ScrollView>
+          </MorphPressable>
 
-      {/* Bottom Test Sound Button */}
-      <View
-        style={[
-          styles.footer,
-          { paddingBottom: Math.max(Spacing.lg, insets.bottom + Spacing.md) },
-        ]}
-      >
-        {isTestingAudio ? (
+          <MorphPressable onPress={onOpenFamily} style={styles.shortcutPill}>
+            <MaterialIcons name="group" size={18} color="#93C5FD" />
+            <Text style={styles.shortcutText} numberOfLines={1}>
+              Keluarga
+            </Text>
+          </MorphPressable>
+
+          <MorphPressable
+            onPress={onSwitchToElderly}
+            style={[styles.shortcutPill, styles.easyModePill]}
+          >
+            <MaterialIcons name="accessibility-new" size={18} color="#FDE68A" />
+            <Text style={[styles.shortcutText, styles.easyModeText]} numberOfLines={1}>
+              Mode mudah
+            </Text>
+          </MorphPressable>
+        </View>
+
+        {isPlayingTest && (
           <VoiceTranscriptBanner
             transcript={activeVoiceTranscript}
             language={settings.voiceLanguage}
             onStop={stopAudio}
+            variant="dark"
           />
-        ) : null}
-        <Pressable
-          onPress={playTestAudio}
-          style={({ pressed }) => [
-            styles.testButton,
-            isTestingAudio && styles.testButtonPlaying,
-            pressed && styles.pressed,
-          ]}
+        )}
+
+        {/* Bottom White Pill: Uji suara */}
+        <MorphPressable
+          onPress={() => playTestAudio(settings.voiceLanguage, 'test')}
+          style={[styles.testPill, isPlayingTest && styles.testPillActive]}
           accessibilityRole="button"
         >
           <MaterialIcons
-            name={isTestingAudio ? 'stop-circle' : 'volume-up'}
-            size={22}
-            color={Colors.light.onPrimary}
+            name={isPlayingTest ? 'stop-circle' : 'volume-up'}
+            size={21}
+            color={isPlayingTest ? Palette.white : Palette.navyPill}
           />
-          <Text style={styles.testButtonText}>
-            {isTestingAudio ? 'Menghentikan contoh suara...' : 'Uji suara'}
+          <Text
+            style={[
+              styles.testPillText,
+              isPlayingTest && styles.testPillTextActive,
+            ]}
+          >
+            {isPlayingTest ? 'Hentikan suara' : 'Uji suara'}
           </Text>
-        </Pressable>
-      </View>
-    </View>
+        </MorphPressable>
+      </ScrollView>
+    </GradientSurface>
   );
 };
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Colors.light.surface,
   },
   header: {
-    paddingHorizontal: Spacing.pageMargin,
-    paddingBottom: Spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm + 4,
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.pageMargin,
+    paddingBottom: Spacing.sm,
   },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.light.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
+  backPill: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: Palette.glassBg,
+    borderWidth: 1,
+    borderColor: Palette.glassBorder,
+    borderRadius: Radii.full,
+    paddingHorizontal: 13,
+    minHeight: 38,
+  },
+  backPillText: {
+    ...Typography.labelSm,
+    color: Palette.white,
   },
   headerTitle: {
-    ...Typography.headlineMd,
-    color: Colors.light.onSurface,
+    ...Typography.titleLg,
+    fontSize: 19,
+    color: Palette.white,
+  },
+  headerSpacer: {
+    width: 82,
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
     paddingHorizontal: Spacing.pageMargin,
-    paddingVertical: Spacing.md,
-    gap: Spacing.lg,
+    paddingTop: Spacing.sm,
+    gap: Spacing.md,
   },
-  regionCard: {
-    backgroundColor: Colors.light.surfaceContainerLowest,
+  filterBlock: {
+    gap: 6,
+  },
+  filterCaption: {
+    ...Typography.bodySm,
+    color: 'rgba(219, 234, 254, 0.65)',
+    textAlign: 'center',
+  },
+  glassCard: {
+    backgroundColor: Palette.glassBg,
     borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
-    borderRadius: Radii.lg,
+    borderColor: Palette.glassBorder,
+    borderRadius: Radii.xl,
     padding: Spacing.md,
+    gap: Spacing.xs,
+  },
+  volumeTop: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.md,
+    alignItems: 'center',
   },
-  regionInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  smallLabel: {
-    ...Typography.labelSm,
-    color: Colors.light.onSurfaceVariant,
-  },
-  regionName: {
-    ...Typography.titleLg,
-    color: Colors.light.onSurface,
-  },
-  changeBtn: {
-    paddingHorizontal: Spacing.sm + 4,
-    paddingVertical: Spacing.xs + 2,
-    borderRadius: Radii.sm,
-    backgroundColor: Colors.light.primaryContainer,
-  },
-  changeBtnText: {
-    ...Typography.labelMd,
-    color: Colors.light.primary,
-  },
-  card: {
-    backgroundColor: Colors.light.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
-    borderRadius: Radii.lg,
-    padding: Spacing.md,
-    gap: Spacing.md,
-  },
-  sectionTitle: {
+  cardLabel: {
     ...Typography.titleMd,
-    fontFamily: Typography.headlineMd.fontFamily,
-    color: Colors.light.onSurface,
+    color: Palette.white,
   },
-  subSection: {
-    gap: Spacing.sm,
+  volumeVal: {
+    ...Typography.labelMd,
+    color: '#93C5FD',
+  },
+  glassCardNoPad: {
+    backgroundColor: Palette.glassBg,
+    borderWidth: 1,
+    borderColor: Palette.glassBorder,
+    borderRadius: Radii.xl,
+    overflow: 'hidden',
   },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 12,
+  },
+  toggleDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.09)',
   },
   toggleLabel: {
     ...Typography.bodyLg,
-    color: Colors.light.onSurface,
+    fontSize: 15,
+    color: Palette.white,
+    flex: 1,
   },
-  helperText: {
-    ...Typography.bodySm,
-    color: Colors.light.onSurfaceVariant,
-  },
-  langGrid: {
+  shortcutRow: {
     flexDirection: 'row',
     gap: Spacing.sm,
   },
-  langButton: {
+  shortcutPill: {
     flex: 1,
-    paddingVertical: Spacing.sm + 2,
-    paddingHorizontal: Spacing.sm,
-    borderRadius: Radii.md,
+    backgroundColor: Palette.glassBg,
+    borderWidth: 1,
+    borderColor: Palette.glassBorder,
+    borderRadius: Radii.lg,
+    paddingVertical: 13,
+    paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 5,
   },
-  langButtonActive: {
-    backgroundColor: Colors.light.primary,
+  shortcutText: {
+    ...Typography.labelSm,
+    fontSize: 11.5,
+    color: Palette.white,
+    textAlign: 'center',
   },
-  langButtonIdle: {
-    backgroundColor: Colors.light.surfaceContainerLow,
+  easyModePill: {
+    backgroundColor: 'rgba(181, 78, 12, 0.25)',
+    borderColor: 'rgba(253, 230, 138, 0.35)',
   },
-  langButtonText: {
-    ...Typography.labelMd,
+  easyModeText: {
+    color: '#FDE68A',
   },
-  langButtonTextActive: {
-    color: Colors.light.onPrimary,
-  },
-  langButtonTextIdle: {
-    color: Colors.light.onSurface,
-  },
-  sliderHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  monoValue: {
-    ...Typography.monoSm,
-    color: Colors.light.primary,
-  },
-  monoSub: {
-    ...Typography.monoSm,
-    color: Colors.light.onSurfaceVariant,
-  },
-  quietRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.md,
-    paddingTop: Spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: Colors.light.outlineVariant,
-  },
-  previewRowBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.light.primaryContainer,
-    borderRadius: Radii.md,
-    padding: Spacing.sm + 4,
-  },
-  previewRowText: {
-    ...Typography.labelMd,
-    color: Colors.light.onPrimaryContainer,
-    flex: 1,
-  },
-  footer: {
-    paddingHorizontal: Spacing.pageMargin,
-    paddingTop: Spacing.sm,
-    gap: Spacing.sm,
-  },
-  testButton: {
+  testPill: {
     width: '100%',
-    minHeight: 52,
-    borderRadius: Radii.md,
-    backgroundColor: Colors.light.primary,
+    minHeight: 54,
+    borderRadius: Radii.full,
+    backgroundColor: Palette.white,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
+    marginTop: 2,
   },
-  testButtonPlaying: {
-    backgroundColor: Colors.light.secondary,
+  testPillActive: {
+    backgroundColor: Palette.emergencyRed,
   },
-  testButtonText: {
+  testPillText: {
     ...Typography.labelLg,
-    color: Colors.light.onPrimary,
+    color: Palette.navyPill,
   },
-  pressed: {
-    opacity: 0.9,
+  testPillTextActive: {
+    color: Palette.white,
   },
 });

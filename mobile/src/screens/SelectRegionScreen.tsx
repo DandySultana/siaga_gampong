@@ -1,282 +1,399 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
-import * as Location from 'expo-location';
 import { MaterialIcons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SiagaLogo } from '../components/SiagaLogo';
+import { GradientSurface } from '../components/GradientSurface';
+import { MorphPressable, triggerLayoutMorph } from '../components/MorphPrimitives';
 import { useApp } from '../context/AppContext';
-import { ACEH_REGIONS } from '../data/regions';
+import {
+  findNearestRegion,
+  getRegionById,
+  searchRegions,
+} from '../data/regions';
 import { lookupMyLocation } from '../services/apiClient';
-import { Colors, Radii, Spacing, Typography } from '../theme/tokens';
+import { Palette, Radii, Shadows, Spacing, Typography } from '../theme/tokens';
 import { RegionId } from '../types/geohazard';
 
 interface SelectRegionScreenProps {
-  onSaved: () => void;
+  onNext: () => void;
+  onBack?: () => void;
+  submitLabel?: string;
 }
 
 /**
- * Screen 1 — Pilih Daerah (faithful to 1._pilih_daerah/code.html)
+ * Page 3 — Anda di daerah mana? (REDESIGN_APLIKASI.pdf)
+ * Searchable kabupaten/kota field + live filtered dropdown + GPS ("Gunakan lokasi saya") + "Lanjut".
  */
-export const SelectRegionScreen: React.FC<SelectRegionScreenProps> = ({ onSaved }) => {
+export const SelectRegionScreen: React.FC<SelectRegionScreenProps> = ({
+  onNext,
+  onBack,
+  submitLabel = 'Lanjut',
+}) => {
   const insets = useSafeAreaInsets();
   const { settings, selectRegion } = useApp();
-  const [selectedId, setSelectedId] = useState<RegionId>(
-    settings.selectedRegionId ?? 'bener_meriah'
-  );
-  const [isLocating, setIsLocating] = useState(false);
-  const [locationHint, setLocationHint] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const initialRegion = getRegionById(settings.selectedRegionId);
 
-  const handleUseMyLocation = async () => {
+  const [selectedId, setSelectedId] = useState<RegionId>(initialRegion.id);
+  const [query, setQuery] = useState<string>(
+    settings.hasCompletedOnboarding ? initialRegion.shortName : ''
+  );
+  const [isFocused, setIsFocused] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [locationHint, setLocationHint] = useState<string | null>(null);
+
+  const filteredRegions = useMemo(() => searchRegions(query), [query]);
+
+  const handleChoose = (regionId: RegionId, label: string) => {
+    triggerLayoutMorph();
+    setSelectedId(regionId);
+    setQuery(label);
+    setIsFocused(false);
+    setLocationHint(null);
+  };
+
+  const handleUseLocation = async () => {
     setIsLocating(true);
     setLocationHint(null);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        setSelectedId('bener_meriah');
-        setLocationHint(
-          'Izin GPS belum diaktifkan. Default wilayah diarahkan ke Bener Meriah — Anda tetap dapat memilih manual.'
-        );
+        setLocationHint('Izin lokasi belum aktif. Pilih kabupaten/kota secara manual di atas.');
         return;
       }
       const pos = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
-      const result = await lookupMyLocation(pos.coords.latitude, pos.coords.longitude);
-      setSelectedId(result.regionId);
-      const areaNote = result.magmaDetectedArea
-        ? ` (${result.magmaDetectedArea} — MAGMA PVMBG)`
-        : '';
-      const zoneNote =
-        result.magmaZones.length > 0 ? ` • ${result.magmaZones.slice(0, 2).join(', ')}` : '';
-      setLocationHint(`Lokasi terdeteksi: ${result.regionName}${areaNote}${zoneNote}`);
-    } catch {
-      const fallback = await lookupMyLocation(4.7568, 96.8712);
-      setSelectedId(fallback.regionId);
-      setLocationHint(
-        fallback.usedLiveBackend && fallback.magmaZones.length > 0
-          ? `GPS perangkat tidak aktif — simulasi Bener Meriah (MAGMA: ${fallback.magmaZones.slice(0, 2).join(', ')}).`
-          : 'Lokasi GPS tidak tersedia di perangkat ini. Anda dapat memilih wilayah langsung dari daftar.'
+      const nearest = findNearestRegion(pos.coords.latitude, pos.coords.longitude);
+      triggerLayoutMorph();
+      setSelectedId(nearest.id);
+      setQuery(nearest.shortName);
+      setIsFocused(false);
+
+      const pvmbg = await lookupMyLocation(
+        pos.coords.latitude,
+        pos.coords.longitude
       );
+      if (pvmbg.magmaZones.length > 0) {
+        setLocationHint(
+          `Terdeteksi: ${pvmbg.magmaDetectedArea ?? nearest.shortName} • ${pvmbg.magmaZones[0]}`
+        );
+      } else {
+        setLocationHint(`Lokasi terdekat terdeteksi: ${nearest.name}`);
+      }
+    } catch {
+      setLocationHint('GPS tidak terjangkau. Pilih kabupaten/kota dari daftar Aceh.');
     } finally {
       setIsLocating(false);
     }
   };
 
-  const handleSave = async () => {
+  const handleContinue = async () => {
     setIsSaving(true);
     try {
-      await selectRegion(selectedId);
-      onSaved();
+      await selectRegion(selectedId, settings.hasCompletedOnboarding);
+      onNext();
     } finally {
       setIsSaving(false);
     }
   };
 
+  const activeRegion = getRegionById(selectedId);
+
   return (
-    <View
-      style={[
-        styles.root,
-        {
-          paddingTop: Math.max(Spacing.lg, insets.top + Spacing.sm),
-          paddingBottom: Math.max(Spacing.lg, insets.bottom + Spacing.md),
-        },
-      ]}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+    <GradientSurface preset="light_ice_glow" style={styles.root}>
+      <View
+        style={[
+          styles.content,
+          {
+            paddingTop: Math.max(Spacing.lg, insets.top + Spacing.md),
+            paddingBottom: Math.max(Spacing.xl, insets.bottom + Spacing.md),
+          },
+        ]}
       >
-        {/* App Brand Header */}
-        <View style={styles.brandHeader}>
-          <SiagaLogo size={36} iconSize={22} />
-          <Text style={styles.brandName}>Siaga Gampong</Text>
-        </View>
-
-        {/* Title & Calm Intro */}
-        <View style={styles.introSection}>
-          <View style={styles.provinceChip}>
-            <Text style={styles.provinceChipText}>Provinsi Aceh • Modul per daerah</Text>
-          </View>
-          <Text style={styles.title}>Pilih daerah</Text>
-          <Text style={styles.subtitle}>
-            Hanya informasi bencana geologi yang relevan untuk wilayah pilihan Anda beserta pengingat suara berbahasa lokal yang akan disampaikan.
-          </Text>
-        </View>
-
-        {/* Region List (Single Active Selection) */}
-        <View style={styles.regionList}>
-          {ACEH_REGIONS.map((region) => {
-            const isSelected = region.id === selectedId;
-            return (
-              <Pressable
-                key={region.id}
-                onPress={() => {
-                  setSelectedId(region.id);
-                  setLocationHint(null);
-                }}
-                style={({ pressed }) => [
-                  styles.regionCard,
-                  isSelected ? styles.regionCardSelected : styles.regionCardIdle,
-                  pressed && styles.pressed,
-                ]}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: isSelected }}
-              >
-                <View style={styles.regionTextCol}>
-                  <Text
-                    style={[
-                      styles.regionName,
-                      isSelected ? styles.regionNameSelected : styles.regionNameIdle,
-                    ]}
-                  >
-                    {region.name}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.regionSub,
-                      isSelected ? styles.regionSubSelected : styles.regionSubIdle,
-                    ]}
-                  >
-                    {region.riskTags.join(' • ')}
-                  </Text>
-                </View>
-
-                <View
-                  style={[
-                    styles.radioOuter,
-                    isSelected ? styles.radioOuterSelected : styles.radioOuterIdle,
-                  ]}
-                >
-                  {isSelected ? <View style={styles.radioInner} /> : null}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {locationHint ? (
-          <View style={styles.hintBox}>
-            <MaterialIcons name="info-outline" size={16} color={Colors.light.primary} />
-            <Text style={styles.hintText}>{locationHint}</Text>
-          </View>
-        ) : null}
-      </ScrollView>
-
-      {/* Bottom Actions */}
-      <View style={styles.footerActions}>
-        <Pressable
-          onPress={handleUseMyLocation}
-          disabled={isLocating}
-          style={({ pressed }) => [
-            styles.secondaryButton,
-            pressed && styles.pressed,
-          ]}
-          accessibilityRole="button"
-        >
-          {isLocating ? (
-            <ActivityIndicator size="small" color={Colors.light.primary} />
+        <View style={styles.topRow}>
+          {onBack ? (
+            <MorphPressable
+              onPress={onBack}
+              style={styles.backBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Kembali"
+            >
+              <MaterialIcons name="arrow-back" size={20} color={Palette.inkPrimary} />
+            </MorphPressable>
           ) : (
-            <MaterialIcons name="my-location" size={20} color={Colors.light.primary} />
+            <View style={styles.backPlaceholder} />
           )}
-          <Text style={styles.secondaryButtonText}>
-            {isLocating ? 'Mencari lokasi...' : 'Gunakan lokasi saya'}
-          </Text>
-        </Pressable>
+        </View>
 
-        <Pressable
-          onPress={handleSave}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={styles.heading}>Anda di daerah mana?</Text>
+
+          {/* Search Pill Input */}
+          <View style={[styles.searchBox, isFocused && styles.searchBoxFocused]}>
+            <MaterialIcons
+              name="search"
+              size={20}
+              color={isFocused ? Palette.cobaltPrimary : Palette.inkMuted}
+            />
+            <TextInput
+              value={query}
+              onChangeText={(text) => {
+                setQuery(text);
+                setIsFocused(true);
+              }}
+              onFocus={() => setIsFocused(true)}
+              placeholder="Ketik kabupaten/kota"
+              placeholderTextColor={Palette.inkMuted}
+              style={styles.searchInput}
+              returnKeyType="done"
+            />
+            {query.length > 0 && (
+              <MorphPressable
+                onPress={() => {
+                  triggerLayoutMorph();
+                  setQuery('');
+                  setIsFocused(true);
+                }}
+                style={styles.clearBtn}
+              >
+                <MaterialIcons name="close" size={16} color={Palette.inkSecondary} />
+              </MorphPressable>
+            )}
+          </View>
+
+          {/* Use My Location Pill */}
+          <MorphPressable
+            onPress={handleUseLocation}
+            disabled={isLocating}
+            style={styles.gpsPill}
+            accessibilityRole="button"
+          >
+            {isLocating ? (
+              <ActivityIndicator size="small" color={Palette.cobaltPrimary} />
+            ) : (
+              <MaterialIcons name="my-location" size={18} color={Palette.cobaltPrimary} />
+            )}
+            <Text style={styles.gpsPillText}>
+              {isLocating ? 'Mencari lokasi...' : 'Gunakan lokasi saya'}
+            </Text>
+          </MorphPressable>
+
+          {locationHint ? (
+            <View style={styles.hintCard}>
+              <MaterialIcons name="check-circle" size={16} color={Palette.cobaltPrimary} />
+              <Text style={styles.hintText}>{locationHint}</Text>
+            </View>
+          ) : null}
+
+          {/* Filtered Aceh Kabupaten/Kota Suggestions */}
+          <View style={styles.listSection}>
+            <Text style={styles.listCaption}>
+              Provinsi Aceh • Terpilih: {activeRegion.shortName}
+            </Text>
+            <View style={styles.regionList}>
+              {filteredRegions.map((region) => {
+                const isSelected = region.id === selectedId;
+                return (
+                  <MorphPressable
+                    key={region.id}
+                    onPress={() => handleChoose(region.id, region.shortName)}
+                    style={[
+                      styles.regionItem,
+                      isSelected && styles.regionItemSelected,
+                    ]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isSelected }}
+                  >
+                    <View style={styles.regionTextCol}>
+                      <Text
+                        style={[
+                          styles.regionName,
+                          isSelected && styles.regionNameSelected,
+                        ]}
+                      >
+                        {region.name}
+                      </Text>
+                      <Text style={styles.regionSub}>
+                        {region.riskTags.join(' • ')}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.radioDot,
+                        isSelected && styles.radioDotSelected,
+                      ]}
+                    >
+                      {isSelected && (
+                        <MaterialIcons name="check" size={14} color={Palette.white} />
+                      )}
+                    </View>
+                  </MorphPressable>
+                );
+              })}
+
+              {filteredRegions.length === 0 && (
+                <Text style={styles.emptySearch}>
+                  Daerah belum ditemukan. Coba ketik Banda Aceh, Aceh Besar, Aceh Tengah, atau Bener Meriah.
+                </Text>
+              )}
+            </View>
+          </View>
+        </ScrollView>
+
+        <MorphPressable
+          onPress={handleContinue}
           disabled={isSaving}
-          style={({ pressed }) => [
-            styles.primaryButton,
-            pressed && styles.pressed,
-          ]}
+          style={styles.continuePill}
           accessibilityRole="button"
         >
           {isSaving ? (
-            <ActivityIndicator size="small" color={Colors.light.onPrimary} />
+            <ActivityIndicator size="small" color={Palette.white} />
           ) : (
-            <Text style={styles.primaryButtonText}>Simpan daerah</Text>
+            <Text style={styles.continuePillText}>{submitLabel}</Text>
           )}
-        </Pressable>
+        </MorphPressable>
       </View>
-    </View>
+    </GradientSurface>
   );
 };
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Colors.light.surface,
-    paddingHorizontal: Spacing.pageMargin,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: Spacing.pageMargin + 4,
     justifyContent: 'space-between',
-    gap: Spacing.md,
+  },
+  topRow: {
+    minHeight: 40,
+    justifyContent: 'center',
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Palette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Shadows.softCard,
+  },
+  backPlaceholder: {
+    height: 16,
+  },
+  scroll: {
+    flex: 1,
   },
   scrollContent: {
-    gap: Spacing.lg,
-    paddingBottom: Spacing.md,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.lg,
+    gap: Spacing.md,
   },
-  brandHeader: {
+  heading: {
+    ...Typography.displayMd,
+    fontSize: 28,
+    color: Palette.inkPrimary,
+    marginBottom: Spacing.xs,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Palette.white,
+    borderRadius: Radii.full,
+    borderWidth: 1.5,
+    borderColor: Palette.hairlineLight,
+    paddingHorizontal: Spacing.md,
+    minHeight: 54,
+    gap: Spacing.sm,
+    ...Shadows.softCard,
+  },
+  searchBoxFocused: {
+    borderColor: Palette.cobaltPrimary,
+  },
+  searchInput: {
+    flex: 1,
+    ...Typography.bodyLg,
+    color: Palette.inkPrimary,
+    paddingVertical: 10,
+  },
+  clearBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#EEF2FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gpsPill: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Palette.cobaltSoft,
+    borderRadius: Radii.full,
+    paddingHorizontal: Spacing.lg,
+    minHeight: 46,
+  },
+  gpsPillText: {
+    ...Typography.labelMd,
+    color: Palette.cobaltPrimary,
+  },
+  hintCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    paddingTop: Spacing.xs,
+    backgroundColor: '#EDF3FF',
+    borderRadius: Radii.md,
+    padding: Spacing.sm + 4,
   },
-  brandName: {
-    ...Typography.titleMd,
-    fontFamily: Typography.headlineMd.fontFamily,
-    color: Colors.light.onSurface,
+  hintText: {
+    ...Typography.bodySm,
+    color: Palette.cobaltDeep,
+    flex: 1,
   },
-  introSection: {
+  listSection: {
     gap: Spacing.sm,
+    marginTop: Spacing.xs,
   },
-  provinceChip: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.light.secondaryContainer,
-    paddingHorizontal: Spacing.sm + 2,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radii.full,
-  },
-  provinceChipText: {
+  listCaption: {
     ...Typography.labelSm,
-    color: Colors.light.onSecondaryContainer,
-  },
-  title: {
-    ...Typography.displayLgMobile,
-    color: Colors.light.onSurface,
-  },
-  subtitle: {
-    ...Typography.bodyLg,
-    color: Colors.light.onSurfaceVariant,
+    color: Palette.inkSecondary,
+    paddingHorizontal: 4,
   },
   regionList: {
     gap: Spacing.sm,
   },
-  regionCard: {
-    width: '100%',
-    borderRadius: Radii.lg,
-    padding: Spacing.md,
+  regionItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.md,
+    backgroundColor: Palette.white,
+    borderRadius: Radii.lg,
+    borderWidth: 1.5,
+    borderColor: Palette.hairlineLight,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 14,
+    gap: Spacing.sm,
   },
-  regionCardIdle: {
-    backgroundColor: Colors.light.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
-  },
-  regionCardSelected: {
-    backgroundColor: Colors.light.primaryContainer,
-    borderWidth: 2,
-    borderColor: Colors.light.primary,
+  regionItemSelected: {
+    borderColor: Palette.cobaltPrimary,
+    backgroundColor: '#F0F5FF',
   },
   regionTextCol: {
     flex: 1,
@@ -284,92 +401,45 @@ const styles = StyleSheet.create({
   },
   regionName: {
     ...Typography.titleMd,
-  },
-  regionNameIdle: {
-    color: Colors.light.onSurface,
+    color: Palette.inkPrimary,
   },
   regionNameSelected: {
-    color: Colors.light.onPrimaryContainer,
+    color: Palette.cobaltDeep,
   },
   regionSub: {
     ...Typography.bodySm,
+    color: Palette.inkSecondary,
   },
-  regionSubIdle: {
-    color: Colors.light.onSurfaceVariant,
-  },
-  regionSubSelected: {
-    color: Colors.light.secondary,
-  },
-  radioOuter: {
+  radioDot: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOuterIdle: {
     borderWidth: 2,
-    borderColor: Colors.light.outlineVariant,
+    borderColor: '#C5D1EA',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  radioOuterSelected: {
-    backgroundColor: Colors.light.primary,
+  radioDotSelected: {
+    backgroundColor: Palette.cobaltPrimary,
+    borderColor: Palette.cobaltPrimary,
   },
-  radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: Colors.light.onPrimary,
-  },
-  hintBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.sm,
-    backgroundColor: Colors.light.primaryContainer,
-    borderRadius: Radii.md,
-    padding: Spacing.sm + 4,
-  },
-  hintText: {
+  emptySearch: {
     ...Typography.bodySm,
-    color: Colors.light.onPrimaryContainer,
-    flex: 1,
+    color: Palette.inkSecondary,
+    textAlign: 'center',
+    paddingVertical: Spacing.md,
   },
-  footerActions: {
-    gap: Spacing.sm,
-    paddingTop: Spacing.sm,
-  },
-  secondaryButton: {
+  continuePill: {
     width: '100%',
-    minHeight: 52,
-    borderRadius: Radii.md,
-    backgroundColor: Colors.light.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
-    flexDirection: 'row',
+    minHeight: 56,
+    borderRadius: Radii.full,
+    backgroundColor: Palette.navyPill,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
+    marginTop: Spacing.sm,
   },
-  secondaryButtonText: {
+  continuePillText: {
     ...Typography.labelLg,
-    color: Colors.light.primary,
-  },
-  primaryButton: {
-    width: '100%',
-    minHeight: 52,
-    borderRadius: Radii.md,
-    backgroundColor: Colors.light.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
-  },
-  primaryButtonText: {
-    ...Typography.labelLg,
-    color: Colors.light.onPrimary,
-  },
-  pressed: {
-    opacity: 0.9,
+    color: Palette.white,
   },
 });

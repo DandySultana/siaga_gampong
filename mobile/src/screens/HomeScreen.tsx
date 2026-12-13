@@ -1,49 +1,49 @@
-import React from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AttributionFooter } from '../components/AttributionFooter';
-import { HazardCard } from '../components/HazardCard';
-import { MascotBadge } from '../components/MascotBadge';
-import { SiagaLogo } from '../components/SiagaLogo';
+import { GradientSurface } from '../components/GradientSurface';
+import {
+  FloatingLandslideTile,
+  FloatingWaveTile,
+} from '../components/Illustrations';
+import { MorphPressable } from '../components/MorphPrimitives';
 import { VoiceTranscriptBanner } from '../components/VoiceTranscriptBanner';
 import { useApp } from '../context/AppContext';
 import { getRegionById } from '../data/regions';
-import { getVoiceLanguageLabel } from '../data/voiceScripts';
-import { Colors, Radii, Spacing, Typography } from '../theme/tokens';
+import { Palette, Radii, Spacing, Typography } from '../theme/tokens';
 import { HazardCardData } from '../types/geohazard';
 
 interface HomeScreenProps {
-  onOpenDetail: (hazard: HazardCardData) => void;
-  onOpenSettings: () => void;
-  onOpenPreviewHub: () => void;
   onChangeRegion: () => void;
+  onOpenSettings: () => void;
+  onOpenGuide: () => void;
+  onOpenEmergency: () => void;
+  onOpenEmergencyBag: () => void;
+  onOpenWidgetHub: () => void;
+  onOpenDetail: (hazard: HazardCardData) => void;
 }
 
 /**
- * Screen 2 — Beranda (faithful to 2._beranda/code.html)
- * Displays 3 geohazard cards, complementary Open-Meteo rain info (clearly separated),
- * one-tap local voice button, widget/lock-screen demo shortcut, and sticky 3-line attribution.
+ * Page 6 — Dashboard Anak Muda / Dewasa (Exact match to REDESIGN_APLIKASI.pdf Page 6)
+ * Full-bleed dark-cobalt hero card with floating 3D wave/landslide artwork & ringed play button,
+ * equal 50/50 hazard cards with icon tiles, full-width cobalt Open-Meteo bar,
+ * equal 50/50 Darurat & Tas siaga pills, mandatory 3-line MAGMA footer, and floating bottom nav.
  */
 export const HomeScreen: React.FC<HomeScreenProps> = ({
-  onOpenDetail,
-  onOpenSettings,
-  onOpenPreviewHub,
   onChangeRegion,
+  onOpenSettings,
+  onOpenGuide,
+  onOpenEmergency,
+  onOpenEmergencyBag,
+  onOpenWidgetHub,
+  onOpenDetail,
 }) => {
   const insets = useSafeAreaInsets();
   const {
     summary,
     settings,
-    isLoadingData,
     isSpeaking,
     speakingSource,
     activeVoiceTranscript,
@@ -52,328 +52,577 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     stopAudio,
   } = useApp();
 
-  if (!summary) {
-    return (
-      <View style={styles.loadingState}>
-        <ActivityIndicator size="large" color={Colors.light.primary} />
-        <Text style={styles.loadingText}>Memuat data Siaga Gampong...</Text>
-      </View>
-    );
-  }
+  const [refreshing, setRefreshing] = useState(false);
 
-  const regionInfo = getRegionById(summary.regionId);
-  // Show only geological hazards relevant to the selected kabupaten/kota, in local priority order
-  const orderedCards: HazardCardData[] = regionInfo.relevantHazards
-    .filter((category) => settings.enabledHazards[category])
-    .map((category) => summary.hazards[category]);
-
+  const region = getRegionById(settings.selectedRegionId);
+  const isGayoHighland = region.id === 'aceh_tengah' || region.id === 'bener_meriah';
   const isPlayingHere = isSpeaking && speakingSource === 'home';
 
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refreshSummary();
+    setRefreshing(false);
+  };
+
+  const leftHazard: HazardCardData | null = summary
+    ? isGayoHighland
+      ? summary.hazards.ground_movement
+      : summary.hazards.earthquake
+    : null;
+  const volcanoHazard: HazardCardData | null = summary ? summary.hazards.volcano : null;
+
+  const volcanoShortTitle = region.nearestVolcanoCodes.includes('TEL')
+    ? 'Bur Ni Telong'
+    : 'Seulawah Agam';
+
+  const volcanoStatusText =
+    volcanoHazard?.officialLevel === 1
+      ? 'Level I Normal'
+      : volcanoHazard?.officialLevelLabel ?? 'Level I Normal';
+
+  const isVolcanoElevated = (volcanoHazard?.officialLevel ?? 1) >= 2;
+
+  const leftCardLabel = isGayoHighland ? 'Gerakan tanah' : 'Gempa';
+  const leftCardValue = leftHazard
+    ? leftHazard.hasNewInfo
+      ? leftHazard.title
+      : isGayoHighland
+        ? 'Zona terpantau'
+        : 'Belum ada kajian'
+    : 'Memuat data...';
+
   return (
-    <View style={styles.root}>
-      {/* Top Header */}
+    <GradientSurface preset="light_ice_glow" style={styles.root}>
+      {/* Top Bar */}
       <View
         style={[
-          styles.header,
-          { paddingTop: Math.max(Spacing.lg, insets.top + Spacing.sm) },
+          styles.topBar,
+          { paddingTop: Math.max(Spacing.md, insets.top + Spacing.sm) },
         ]}
       >
-        <Pressable
+        <MorphPressable
           onPress={onChangeRegion}
-          style={({ pressed }) => [styles.headerLeft, pressed && styles.pressed]}
+          style={styles.topCircleBtn}
           accessibilityRole="button"
-          accessibilityLabel="Ganti daerah pilihan"
+          accessibilityLabel="Ganti kabupaten atau kota"
         >
-          <SiagaLogo size={36} iconSize={22} />
-          <View>
-            <Text style={styles.appLabel}>Siaga Gampong</Text>
-            <View style={styles.regionRow}>
-              <Text style={styles.regionTitle}>{summary.regionName}</Text>
-              <MaterialIcons
-                name="keyboard-arrow-down"
-                size={20}
-                color={Colors.light.onSurfaceVariant}
-              />
-            </View>
-          </View>
-        </Pressable>
+          <MaterialIcons name="location-on" size={21} color={Palette.inkPrimary} />
+        </MorphPressable>
 
-        <View style={styles.headerActions}>
-          <Pressable
-            onPress={onOpenPreviewHub}
-            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Pratinjau Widget dan Notifikasi"
-          >
-            <MaterialCommunityIcons
-              name="widgets-outline"
-              size={21}
-              color={Colors.light.primary}
-            />
-          </Pressable>
+        <MorphPressable
+          onPress={onChangeRegion}
+          style={styles.regionTitleWrap}
+          accessibilityRole="button"
+        >
+          <Text style={styles.regionTitle} numberOfLines={1}>
+            {region.shortName}
+          </Text>
+        </MorphPressable>
 
-          <Pressable
-            onPress={onOpenSettings}
-            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Pengaturan"
-          >
-            <MaterialIcons name="settings" size={22} color={Colors.light.onSurface} />
-          </Pressable>
-        </View>
+        <MorphPressable
+          onPress={onOpenSettings}
+          style={styles.topCircleBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Pengaturan"
+        >
+          <MaterialIcons name="tune" size={21} color={Palette.inkPrimary} />
+        </MorphPressable>
       </View>
 
-      {/* Main Content */}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={isLoadingData}
-            onRefresh={refreshSummary}
-            tintColor={Colors.light.primary}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Palette.cobaltPrimary}
+            colors={[Palette.cobaltPrimary]}
           />
         }
       >
-        {/* Offline / Stale-Cache Banner (Lampiran Bagian 8 angka 4) */}
-        {summary.isOfflineCache || summary.isStaleCache ? (
-          <View style={styles.offlineBanner}>
-            <MaterialIcons name="cloud-off" size={18} color={Colors.light.onWarningContainer} />
-            <Text style={styles.offlineBannerText}>
-              {summary.isOfflineCache
-                ? `Mode offline — bukan data terkini. Menampilkan data terakhir tersimpan (${summary.updatedAtDisplay}).`
-                : `Data arsip/cache — bukan data terkini (${summary.updatedAtDisplay}). Tarik layar ke bawah untuk menyegarkan.`}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* Region-Relevant Context & Complementary Open-Meteo Strip (Strictly Separated from MAGMA) */}
-        <Pressable
-          onPress={onOpenPreviewHub}
-          style={({ pressed }) => [styles.companionCard, pressed && styles.pressed]}
+        {/* Hero Dark-Blue Contextual Card (matches Page 6 PDF layout) */}
+        <GradientSurface
+          preset="cobalt_card"
+          borderRadius={28}
+          style={styles.heroCard}
         >
-          <MascotBadge mood={summary.widgetMood} size={44} />
-          <View style={styles.companionTextCol}>
-            <Text style={styles.companionTitle}>
-              Fokus wilayah: {regionInfo.riskTags.join(' • ')}
-            </Text>
-            <Text style={styles.companionWeather}>
-              {summary.openMeteo.conditionLabel} ({summary.openMeteo.precipitationMmPerHour} mm/jam,{' '}
-              {summary.openMeteo.temperatureC}°C) — {summary.openMeteo.sourceLabel}
-            </Text>
+          {/* Floating 3D Illustration anchored top-right */}
+          <View pointerEvents="none" style={styles.heroArtworkTopRight}>
+            {isGayoHighland ? (
+              <FloatingLandslideTile size={136} />
+            ) : (
+              <FloatingWaveTile size={136} />
+            )}
           </View>
-          <MaterialCommunityIcons
-            name="cellphone-screenshot"
-            size={18}
-            color={Colors.light.primary}
-          />
-        </Pressable>
 
-        {/* 3 Geohazard Cards */}
-        {orderedCards.length > 0 ? (
-          orderedCards.map((card) => (
-            <HazardCard key={card.id} hazard={card} onPress={onOpenDetail} />
-          ))
-        ) : (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>Semua jenis bencana dinonaktifkan</Text>
-            <Text style={styles.emptyText}>
-              Aktifkan minimal satu kategori bencana di halaman Pengaturan untuk melihat informasi MAGMA.
-            </Text>
+          {/* Bottom Row: Headline on left + Ringed white Play button on right */}
+          <View style={styles.heroBottomRow}>
+            <Text style={styles.heroHeadline}>{region.heroPrompt}</Text>
+
+            <View style={styles.playOuterRing}>
+              <MorphPressable
+                onPress={() => playSummaryAudio('home')}
+                scaleTo={0.92}
+                style={[styles.playCircle, isPlayingHere && styles.playCircleActive]}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isPlayingHere ? 'Hentikan suara' : 'Putar ringkasan suara'
+                }
+              >
+                <MaterialIcons
+                  name={isPlayingHere ? 'stop' : 'play-arrow'}
+                  size={28}
+                  color={isPlayingHere ? Palette.white : Palette.navyPill}
+                />
+              </MorphPressable>
+            </View>
           </View>
+        </GradientSurface>
+
+        {/* Smooth inline transcript when speaking */}
+        {isPlayingHere && (
+          <VoiceTranscriptBanner
+            transcript={activeVoiceTranscript}
+            language={settings.voiceLanguage}
+            onStop={stopAudio}
+            variant="light"
+          />
         )}
 
-        {/* Primary Audio Action */}
-        <View style={styles.audioSection}>
-          <Pressable
-            onPress={() => playSummaryAudio('home')}
-            style={({ pressed }) => [
-              styles.audioButton,
-              isPlayingHere && styles.audioButtonPlaying,
-              pressed && styles.pressed,
-            ]}
+        {/* 2-Column Equal 50/50 Regional MAGMA Hazard Cards */}
+        <View style={styles.twoColRow}>
+          <MorphPressable
+            onPress={() => leftHazard && onOpenDetail(leftHazard)}
+            style={styles.hazardCard}
             accessibilityRole="button"
-            accessibilityLabel="Putar ringkasan suara"
           >
-            <MaterialIcons
-              name={isPlayingHere ? 'stop-circle' : 'volume-up'}
-              size={22}
-              color={Colors.light.onPrimary}
-            />
-            <Text style={styles.audioButtonText}>
-              {isPlayingHere
-                ? 'Hentikan suara'
-                : `Putar suara (${getVoiceLanguageLabel(settings.voiceLanguage)})`}
-            </Text>
-          </Pressable>
+            <View style={styles.hazardIconBlue}>
+              <MaterialCommunityIcons
+                name={isGayoHighland ? 'landslide' : 'pulse'}
+                size={24}
+                color={Palette.white}
+              />
+            </View>
+            <View style={styles.hazardTextGroup}>
+              <Text style={styles.hazardCardTitle} numberOfLines={1}>
+                {leftCardLabel}
+              </Text>
+              <Text
+                numberOfLines={2}
+                style={[
+                  styles.hazardCardValue,
+                  leftHazard?.hasNewInfo && styles.hazardCardValueWarning,
+                ]}
+              >
+                {leftCardValue}
+              </Text>
+            </View>
+          </MorphPressable>
 
-          {isPlayingHere ? (
-            <VoiceTranscriptBanner
-              transcript={activeVoiceTranscript}
-              language={settings.voiceLanguage}
-              onStop={stopAudio}
-            />
-          ) : null}
+          <MorphPressable
+            onPress={() => volcanoHazard && onOpenDetail(volcanoHazard)}
+            style={styles.hazardCard}
+            accessibilityRole="button"
+          >
+            <View style={styles.hazardIconNavy}>
+              <MaterialCommunityIcons
+                name="terrain"
+                size={24}
+                color={Palette.white}
+              />
+            </View>
+            <View style={styles.hazardTextGroup}>
+              <Text style={styles.hazardCardTitle} numberOfLines={1}>
+                {volcanoShortTitle}
+              </Text>
+              <Text
+                numberOfLines={2}
+                style={[
+                  styles.hazardCardValue,
+                  isVolcanoElevated
+                    ? styles.hazardCardValueWarning
+                    : styles.hazardCardValueNormal,
+                ]}
+              >
+                {volcanoStatusText}
+              </Text>
+            </View>
+          </MorphPressable>
         </View>
+
+        {/* Full-Width Cobalt Open-Meteo Weather Bar */}
+        {summary?.openMeteo && (
+          <GradientSurface
+            preset="widget_blue"
+            borderRadius={20}
+            style={styles.weatherBar}
+          >
+            <Text style={styles.weatherMain} numberOfLines={1}>
+              {summary.openMeteo.conditionLabel} • Open-Meteo
+            </Text>
+            <Text style={styles.weatherTemp}>
+              {Math.round(summary.openMeteo.temperatureC)}°
+            </Text>
+          </GradientSurface>
+        )}
+
+        {/* 2-Column Equal 50/50 Action Pills: Darurat & Tas siaga */}
+        <View style={styles.twoColRow}>
+          <MorphPressable
+            onPress={onOpenEmergency}
+            style={styles.emergencyPill}
+            accessibilityRole="button"
+          >
+            <Text style={styles.emergencyPillText}>Darurat</Text>
+          </MorphPressable>
+
+          <MorphPressable
+            onPress={onOpenEmergencyBag}
+            style={styles.bagPill}
+            accessibilityRole="button"
+          >
+            <Text style={styles.bagPillText}>Tas siaga</Text>
+          </MorphPressable>
+        </View>
+
+        {/* Mandatory 3-Line MAGMA Attribution Footer */}
+        <AttributionFooter
+          updatedAtDisplay={summary?.updatedAtDisplay ?? 'Memuat waktu...'}
+          isOfflineCache={summary?.isOfflineCache ?? false}
+          isStaleCache={summary?.isStaleCache ?? false}
+          variant="light"
+          compact
+        />
       </ScrollView>
 
-      {/* Fixed 3-Line Attribution Footer */}
-      <AttributionFooter
-        updatedAtDisplay={summary.updatedAtDisplay}
-        isOfflineCache={summary.isOfflineCache}
-        isStaleCache={summary.isStaleCache}
-        bottomInset={insets.bottom}
-      />
-    </View>
+      {/* Floating Bottom Navigation Pill (matches Page 6 PDF) */}
+      <View
+        style={[
+          styles.bottomNavOuter,
+          { paddingBottom: Math.max(Spacing.md, insets.bottom + Spacing.xs) },
+        ]}
+      >
+        <View style={styles.bottomNavPill}>
+          <MorphPressable
+            onPress={onOpenGuide}
+            style={styles.navSideBtn}
+            accessibilityRole="button"
+          >
+            <MaterialCommunityIcons
+              name="book-open-outline"
+              size={22}
+              color={Palette.inkPrimary}
+            />
+            <Text style={styles.navSideText}>Panduan</Text>
+          </MorphPressable>
+
+          <View style={styles.navCenterSlot}>
+            <MorphPressable
+              onPress={onRefresh}
+              scaleTo={0.93}
+              style={styles.navCenterHome}
+              accessibilityRole="button"
+              accessibilityLabel="Beranda"
+            >
+              <MaterialIcons name="home" size={28} color={Palette.white} />
+            </MorphPressable>
+          </View>
+
+          <MorphPressable
+            onPress={onOpenWidgetHub}
+            style={styles.navSideBtn}
+            accessibilityRole="button"
+          >
+            <MaterialCommunityIcons
+              name="view-grid-outline"
+              size={22}
+              color={Palette.inkPrimary}
+            />
+            <Text style={styles.navSideText}>Widget</Text>
+          </MorphPressable>
+        </View>
+      </View>
+    </GradientSurface>
   );
 };
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Colors.light.surface,
   },
-  loadingState: {
-    flex: 1,
-    backgroundColor: Colors.light.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-  },
-  loadingText: {
-    ...Typography.bodyMd,
-    color: Colors.light.onSurfaceVariant,
-  },
-  header: {
-    paddingHorizontal: Spacing.pageMargin,
-    paddingBottom: Spacing.sm,
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.md,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    flex: 1,
-  },
-  appLabel: {
-    ...Typography.labelSm,
-    color: Colors.light.onSurfaceVariant,
-  },
-  regionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  regionTitle: {
-    ...Typography.headlineMd,
-    color: Colors.light.onSurface,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingHorizontal: Spacing.pageMargin,
+    paddingBottom: Spacing.sm,
     gap: Spacing.sm,
   },
-  iconButton: {
+  topCircleBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: Colors.light.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
+    backgroundColor: Palette.white,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#0A1C54',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  regionTitleWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  regionTitle: {
+    ...Typography.titleLg,
+    fontSize: 20,
+    color: Palette.inkPrimary,
+    textAlign: 'center',
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
     paddingHorizontal: Spacing.pageMargin,
-    paddingVertical: Spacing.md,
-    gap: Spacing.md,
+    paddingTop: Spacing.xs + 2,
+    paddingBottom: 16,
+    gap: 14,
   },
-  offlineBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.light.warningContainer,
-    borderWidth: 1,
-    borderColor: Colors.light.warning,
-    borderRadius: Radii.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm + 2,
-  },
-  offlineBannerText: {
-    ...Typography.bodySm,
-    color: Colors.light.onWarningContainer,
-    flex: 1,
-  },
-  companionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm + 4,
-    backgroundColor: Colors.light.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
-    borderRadius: Radii.lg,
-    padding: Spacing.sm + 4,
-  },
-  companionTextCol: {
-    flex: 1,
-    gap: 2,
-  },
-  companionTitle: {
-    ...Typography.labelMd,
-    color: Colors.light.onSurface,
-  },
-  companionWeather: {
-    ...Typography.bodySm,
-    fontSize: 12,
-    color: Colors.light.onSurfaceVariant,
-  },
-  emptyCard: {
-    backgroundColor: Colors.light.surfaceContainerLowest,
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    borderColor: Colors.light.outlineVariant,
-    padding: Spacing.md,
-    gap: Spacing.xs,
-  },
-  emptyTitle: {
-    ...Typography.titleMd,
-    color: Colors.light.onSurface,
-  },
-  emptyText: {
-    ...Typography.bodyMd,
-    color: Colors.light.onSurfaceVariant,
-  },
-  audioSection: {
-    paddingTop: Spacing.xs,
-    paddingBottom: Spacing.sm,
-    gap: Spacing.sm,
-  },
-  audioButton: {
+  heroCard: {
     width: '100%',
-    minHeight: 52,
-    borderRadius: Radii.md,
-    backgroundColor: Colors.light.primary,
+    minHeight: 204,
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 22,
+    justifyContent: 'flex-end',
+    shadowColor: '#103299',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.25,
+    shadowRadius: 22,
+    elevation: 7,
+  },
+  heroArtworkTopRight: {
+    position: 'absolute',
+    top: 10,
+    right: 12,
+  },
+  heroBottomRow: {
     flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+    paddingTop: 84,
+  },
+  heroHeadline: {
+    ...Typography.displayMd,
+    fontSize: 25,
+    lineHeight: 31,
+    color: Palette.white,
+    flex: 1,
+  },
+  playOuterRing: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  playCircle: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: Palette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playCircleActive: {
+    backgroundColor: Palette.emergencyRed,
+  },
+  twoColRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 14,
+  },
+  hazardCard: {
+    flex: 1,
+    backgroundColor: Palette.white,
+    borderRadius: 24,
+    padding: 16,
+    minHeight: 132,
+    justifyContent: 'space-between',
+    gap: 12,
+    shadowColor: '#0A1C54',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  hazardIconBlue: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: '#3B7BFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#2563EB',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  hazardIconNavy: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: '#122456',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0A1845',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  hazardTextGroup: {
+    gap: 3,
+  },
+  hazardCardTitle: {
+    ...Typography.titleMd,
+    fontSize: 15.5,
+    color: Palette.inkPrimary,
+  },
+  hazardCardValue: {
+    ...Typography.bodyMd,
+    fontSize: 13,
+    color: Palette.inkSecondary,
+  },
+  hazardCardValueNormal: {
+    ...Typography.labelMd,
+    fontSize: 13,
+    color: Palette.normalGreen,
+  },
+  hazardCardValueWarning: {
+    ...Typography.labelMd,
+    fontSize: 13,
+    color: Palette.warningAmber,
+  },
+  weatherBar: {
+    width: '100%',
+    minHeight: 58,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
+    shadowColor: '#103299',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    elevation: 4,
   },
-  audioButtonPlaying: {
-    backgroundColor: Colors.light.secondary,
-  },
-  audioButtonText: {
+  weatherMain: {
     ...Typography.labelLg,
-    color: Colors.light.onPrimary,
+    fontSize: 15,
+    color: Palette.white,
+    flex: 1,
   },
-  pressed: {
-    opacity: 0.9,
+  weatherTemp: {
+    ...Typography.headlineLg,
+    fontSize: 22,
+    color: Palette.white,
+  },
+  emergencyPill: {
+    flex: 1,
+    minHeight: 54,
+    borderRadius: Radii.full,
+    backgroundColor: '#BC1818',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#991B1B',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  emergencyPillText: {
+    ...Typography.labelLg,
+    fontSize: 16,
+    color: Palette.white,
+  },
+  bagPill: {
+    flex: 1,
+    minHeight: 54,
+    borderRadius: Radii.full,
+    backgroundColor: Palette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0A1C54',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  bagPillText: {
+    ...Typography.labelLg,
+    fontSize: 16,
+    color: Palette.inkPrimary,
+  },
+  bottomNavOuter: {
+    paddingHorizontal: Spacing.pageMargin,
+    paddingTop: Spacing.xs,
+  },
+  bottomNavPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Palette.white,
+    borderRadius: 34,
+    paddingHorizontal: Spacing.md,
+    height: 66,
+    shadowColor: '#0A1C54',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 8,
+  },
+  navSideBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    height: 52,
+  },
+  navSideText: {
+    ...Typography.labelSm,
+    fontSize: 11.5,
+    color: Palette.inkPrimary,
+  },
+  navCenterSlot: {
+    width: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navCenterHome: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: '#0B1F5C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -18,
+    borderWidth: 5,
+    borderColor: Palette.white,
+    shadowColor: '#0A1C54',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    elevation: 8,
   },
 });

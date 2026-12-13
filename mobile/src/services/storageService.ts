@@ -1,21 +1,41 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RegionGeohazardSummary, RegionId, UserSettings } from '../types/geohazard';
 
-const SETTINGS_KEY = 'siaga_gampong_settings_v2';
-const CACHE_PREFIX = 'siaga_gampong_cache_v2_';
+const SETTINGS_KEY = 'siaga_gampong_settings_v3';
+const CACHE_PREFIX = 'siaga_gampong_cache_v3_';
 
 export const DEFAULT_SETTINGS: UserSettings = {
-  selectedRegionId: null,
+  hasCompletedOnboarding: false,
+  userMode: 'reguler',
+  selectedRegionId: 'banda_aceh',
   enabledHazards: {
     earthquake: true,
     ground_movement: true,
     volcano: true,
   },
+  alertFilterMode: 'important',
   voiceLanguage: 'id',
   voiceVolume: 80,
   quietHoursEnabled: true,
-  quietHoursRange: '22.00 – 05.00 WIB',
+  quietHoursRange: '22.00–05.00',
+  overrideQuietForSiagaAwas: true,
+  notificationsEnabled: false,
+  backgroundAlertEnabled: false,
+  widgetPinnedHint: false,
   simulateOfflineMode: false,
+  familyContacts: [
+    { id: 'contact_ibu', name: 'Ibu', phone: '0812-3456-7890' },
+    { id: 'contact_rasyid', name: 'Bang Rasyid', phone: '0813-9876-5432' },
+  ],
+  safeMessage: 'Saya aman. Jangan khawatir.',
+  assemblyPoints: {},
+  bagChecklist: {
+    water_food: true,
+    medicine: true,
+    flashlight: false,
+    documents: false,
+    clothes: false,
+  },
 };
 
 export async function loadSettings(): Promise<UserSettings> {
@@ -30,6 +50,17 @@ export async function loadSettings(): Promise<UserSettings> {
         ...DEFAULT_SETTINGS.enabledHazards,
         ...(parsed.enabledHazards ?? {}),
       },
+      bagChecklist: {
+        ...DEFAULT_SETTINGS.bagChecklist,
+        ...(parsed.bagChecklist ?? {}),
+      },
+      assemblyPoints: {
+        ...DEFAULT_SETTINGS.assemblyPoints,
+        ...(parsed.assemblyPoints ?? {}),
+      },
+      familyContacts: Array.isArray(parsed.familyContacts)
+        ? parsed.familyContacts
+        : DEFAULT_SETTINGS.familyContacts,
     };
   } catch {
     return DEFAULT_SETTINGS;

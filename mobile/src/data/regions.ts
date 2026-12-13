@@ -13,6 +13,7 @@ export const PROVINCE_REGISTRY: ProvinceConfig[] = [
       {
         id: 'banda_aceh',
         name: 'Kota Banda Aceh',
+        shortName: 'Banda Aceh',
         magmaProvinceId: '11',
         provinceName: 'Aceh',
         magmaCityId: '1171',
@@ -24,10 +25,16 @@ export const PROVINCE_REGISTRY: ProvinceConfig[] = [
         relevantHazards: ['earthquake', 'volcano'],
         riskTags: ['Gempa & Tsunami', 'Gunung api terdekat'],
         nearestVolcanoCodes: ['SEU'],
+        heroPrompt: 'Gempa kuat?\nJauhi laut.',
+        primaryGuideTab: 'earthquake',
+        bpbdPhone: '0651-22290',
+        defaultAssemblyPoint: 'Lapangan Blang Padang, Banda Aceh',
+        searchAliases: ['banda aceh', 'kota banda aceh', 'ulee lheue', 'pesisir', 'kuta alam', 'aceh'],
       },
       {
         id: 'aceh_besar',
         name: 'Aceh Besar',
+        shortName: 'Aceh Besar',
         magmaProvinceId: '11',
         provinceName: 'Aceh',
         magmaCityId: '1108',
@@ -39,10 +46,16 @@ export const PROVINCE_REGISTRY: ProvinceConfig[] = [
         relevantHazards: ['earthquake', 'volcano', 'ground_movement'],
         riskTags: ['Gempa & Tsunami', 'Gunung api', 'Gerakan tanah'],
         nearestVolcanoCodes: ['SEU'],
+        heroPrompt: 'Gempa kuat?\nJauhi laut.',
+        primaryGuideTab: 'earthquake',
+        bpbdPhone: '0651-92113',
+        defaultAssemblyPoint: 'Lapangan Kota Jantho, Aceh Besar',
+        searchAliases: ['aceh besar', 'jantho', 'seulawah', 'lhoknga', 'lhoong', 'darussalam'],
       },
       {
         id: 'aceh_tengah',
         name: 'Aceh Tengah',
+        shortName: 'Aceh Tengah',
         magmaProvinceId: '11',
         provinceName: 'Aceh',
         magmaCityId: '1106',
@@ -54,10 +67,16 @@ export const PROVINCE_REGISTRY: ProvinceConfig[] = [
         relevantHazards: ['ground_movement', 'volcano', 'earthquake'],
         riskTags: ['Gerakan tanah', 'Gunung api', 'Gempa bumi'],
         nearestVolcanoCodes: ['TEL'],
+        heroPrompt: 'Hujan lama?\nCek lereng.',
+        primaryGuideTab: 'ground_movement',
+        bpbdPhone: '0643-21113',
+        defaultAssemblyPoint: 'Lapangan Musara Alun, Takengon',
+        searchAliases: ['aceh tengah', 'takengon', 'gayo', 'lut tawar', 'bebesen', 'pegasing'],
       },
       {
         id: 'bener_meriah',
         name: 'Bener Meriah',
+        shortName: 'Bener Meriah',
         magmaProvinceId: '11',
         provinceName: 'Aceh',
         magmaCityId: '1117',
@@ -69,6 +88,11 @@ export const PROVINCE_REGISTRY: ProvinceConfig[] = [
         relevantHazards: ['ground_movement', 'volcano', 'earthquake'],
         riskTags: ['Gerakan tanah', 'Gunung api', 'Gempa bumi'],
         nearestVolcanoCodes: ['TEL'],
+        heroPrompt: 'Hujan lama?\nCek lereng.',
+        primaryGuideTab: 'ground_movement',
+        bpbdPhone: '0643-7426113',
+        defaultAssemblyPoint: 'Lapangan Sengeda, Simpang Tiga Redelong',
+        searchAliases: ['bener meriah', 'redelong', 'simpang tiga', 'burni telong', 'gayo', 'bukit'],
       },
     ],
   },
@@ -78,8 +102,21 @@ export const ACEH_REGIONS: RegionInfo[] = PROVINCE_REGISTRY[0].regions;
 
 export const ALL_REGIONS: RegionInfo[] = PROVINCE_REGISTRY.flatMap((p) => p.regions);
 
-export function getRegionById(id: RegionId): RegionInfo {
-  return ALL_REGIONS.find((r) => r.id === id) ?? ACEH_REGIONS[3];
+export function getRegionById(id: RegionId | null | undefined): RegionInfo {
+  if (!id) return ACEH_REGIONS[0];
+  return ALL_REGIONS.find((r) => r.id === id) ?? ACEH_REGIONS[0];
+}
+
+export function searchRegions(query: string): RegionInfo[] {
+  const clean = query.trim().toLowerCase();
+  if (!clean) return ALL_REGIONS;
+  return ALL_REGIONS.filter(
+    (r) =>
+      r.name.toLowerCase().includes(clean) ||
+      r.shortName.toLowerCase().includes(clean) ||
+      r.areaLabel.toLowerCase().includes(clean) ||
+      r.searchAliases.some((alias) => alias.includes(clean))
+  );
 }
 
 /**
@@ -87,7 +124,7 @@ export function getRegionById(id: RegionId): RegionInfo {
  */
 export function findNearestRegion(lat: number, lng: number): RegionInfo {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
-  let closest = ACEH_REGIONS[3];
+  let closest = ACEH_REGIONS[0];
   let minDistance = Number.POSITIVE_INFINITY;
 
   for (const region of ALL_REGIONS) {

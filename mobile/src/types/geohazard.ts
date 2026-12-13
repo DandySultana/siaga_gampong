@@ -2,9 +2,28 @@ export type RegionId = 'banda_aceh' | 'aceh_besar' | 'aceh_tengah' | 'bener_meri
 
 export type HazardCategory = 'ground_movement' | 'volcano' | 'earthquake';
 
+export type GuideTabKey = 'earthquake' | 'ground_movement' | 'volcano';
+
 export type VoiceLanguage = 'id' | 'aceh' | 'gayo';
 
 export type WidgetMood = 'calm' | 'info' | 'alert';
+
+export type UserMode = 'reguler' | 'lansia';
+
+export type AlertFilterMode = 'important' | 'all';
+
+export type EmergencyBagKey =
+  | 'water_food'
+  | 'medicine'
+  | 'flashlight'
+  | 'documents'
+  | 'clothes';
+
+export interface FamilyContact {
+  id: string;
+  name: string;
+  phone: string;
+}
 
 export interface LocalizedShortAction {
   id: string;
@@ -26,6 +45,7 @@ export interface ProvinceConfig {
 export interface RegionInfo {
   id: RegionId;
   name: string;
+  shortName: string;
   magmaProvinceId: string;
   provinceName: string;
   magmaCityId: string;
@@ -40,6 +60,16 @@ export interface RegionInfo {
   riskTags: string[];
   /** MAGMA volcano codes relevant to this regency/city */
   nearestVolcanoCodes: string[];
+  /** Primary short preparedness prompt shown in the hero card */
+  heroPrompt: string;
+  /** Primary guide tab tailored to this region's dominant risk */
+  primaryGuideTab: GuideTabKey;
+  /** Regional BPBD emergency phone number */
+  bpbdPhone: string;
+  /** Default gampong/city evacuation assembly point (user-editable & saved offline) */
+  defaultAssemblyPoint: string;
+  /** Search keywords so residents can find their kabupaten/kota quickly */
+  searchAliases: string[];
 }
 
 export interface HazardCardData {
@@ -102,15 +132,26 @@ export interface RegionGeohazardSummary {
 }
 
 export interface UserSettings {
+  hasCompletedOnboarding: boolean;
+  userMode: UserMode;
   selectedRegionId: RegionId | null;
   enabledHazards: {
     earthquake: boolean;
     ground_movement: boolean;
     volcano: boolean;
   };
+  alertFilterMode: AlertFilterMode;
   voiceLanguage: VoiceLanguage;
   voiceVolume: number; // 0 to 100
   quietHoursEnabled: boolean;
   quietHoursRange: string;
+  overrideQuietForSiagaAwas: boolean;
+  notificationsEnabled: boolean;
+  backgroundAlertEnabled: boolean;
+  widgetPinnedHint: boolean;
   simulateOfflineMode: boolean;
+  familyContacts: FamilyContact[];
+  safeMessage: string;
+  assemblyPoints: Partial<Record<RegionId, string>>;
+  bagChecklist: Record<EmergencyBagKey, boolean>;
 }
