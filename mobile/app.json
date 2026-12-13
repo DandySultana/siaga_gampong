@@ -26,7 +26,15 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Siaga Gampong",
+      "shortName": "Siaga Gampong",
+      "description": "Aplikasi kesiapsiagaan bencana geologi berbasis daerah (MAGMA Indonesia, PVMBG).",
+      "backgroundColor": "#060E28",
+      "themeColor": "#1646C8",
+      "lang": "id"
     },
     "plugins": [
       "expo-font",

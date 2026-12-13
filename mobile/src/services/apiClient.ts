@@ -9,7 +9,7 @@ import { loadCachedSummary, saveCachedSummary } from './storageService';
  * When EXPO_PUBLIC_API_BASE_URL is not set, automatically extracts the dev machine LAN IP
  * from Metro's scriptURL on Android so physical phones connect to the laptop's backend on port 4000.
  */
-function resolveApiBaseUrl(): string {
+function resolveApiBaseUrl(): string | null {
   const configured = process.env.EXPO_PUBLIC_API_BASE_URL;
   if (configured && configured.trim().length > 0) {
     return configured.replace(/\/$/, '');
@@ -28,6 +28,15 @@ function resolveApiBaseUrl(): string {
       // Fall back to Android emulator host alias
     }
     return 'http://10.0.2.2:4000';
+  }
+
+  // On deployed HTTPS hosts (e.g. Vercel) without EXPO_PUBLIC_API_BASE_URL configured,
+  // skip trying http://localhost:4000 so offline archive cache loads instantaneously.
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return null;
+    }
   }
 
   return 'http://localhost:4000';
@@ -58,9 +67,10 @@ export async function fetchRegionSummary(
     };
   }
 
-  if (USE_MOCK_DATA) {
+  if (USE_MOCK_DATA || !API_BASE_URL) {
+    const cached = await loadCachedSummary(regionId);
     const mockData: RegionGeohazardSummary = {
-      ...MOCK_MAGMA_SUMMARIES[regionId],
+      ...(cached?.summary ?? MOCK_MAGMA_SUMMARIES[regionId]),
       isOfflineCache: true,
       isStaleCache: true,
     };
@@ -114,7 +124,7 @@ export async function fetchHazardDetail(
   regionId: RegionId,
   category: HazardCategory
 ): Promise<HazardCardData | null> {
-  if (USE_MOCK_DATA) return null;
+  if (USE_MOCK_DATA || !API_BASE_URL) return null;
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
@@ -137,7 +147,7 @@ export async function lookupMyLocation(
 ): Promise<MyLocationLookupResult> {
   const localNearest = findNearestRegion(lat, lng);
 
-  if (USE_MOCK_DATA) {
+  if (USE_MOCK_DATA || !API_BASE_URL) {
     return {
       regionId: localNearest.id,
       regionName: localNearest.name,

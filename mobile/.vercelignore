@@ -1,0 +1,11 @@
+node_modules
+android
+ios
+.expo
+dist
+dist-web
+dist-android
+web-build
+.env
+.env.local
+*.log
