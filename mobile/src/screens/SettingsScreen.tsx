@@ -4,14 +4,10 @@ import { MaterialIcons } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientSurface } from '../components/GradientSurface';
-import {
-  MorphPressable,
-  MorphSegmentedControl,
-} from '../components/MorphPrimitives';
+import { MorphPressable } from '../components/MorphPrimitives';
 import { VoiceTranscriptBanner } from '../components/VoiceTranscriptBanner';
 import { useApp } from '../context/AppContext';
 import { Palette, Radii, Spacing, Typography } from '../theme/tokens';
-import { AlertFilterMode, VoiceLanguage } from '../types/geohazard';
 
 interface SettingsScreenProps {
   onBack: () => void;
@@ -20,22 +16,10 @@ interface SettingsScreenProps {
   onSwitchToElderly: () => void;
 }
 
-const LANG_OPTIONS: { value: VoiceLanguage; label: string }[] = [
-  { value: 'id', label: 'Indonesia' },
-  { value: 'aceh', label: 'Aceh' },
-  { value: 'gayo', label: 'Gayo' },
-];
-
-const FILTER_OPTIONS: { value: AlertFilterMode; label: string }[] = [
-  { value: 'important', label: 'Yang penting' },
-  { value: 'all', label: 'Semua info' },
-];
-
 /**
- * Page 18 — Pengaturan (REDESIGN_APLIKASI.pdf)
- * Dark navy glow, smooth morphing language & alert filter pills, Volume slider,
- * hazard & quiet-hours toggles, 3 shortcut pills (Cek notifikasi, Keluarga, Mode mudah),
- * and bottom white pill "Uji suara".
+ * Page 18 — Pengaturan
+ * Dark navy glow, Volume slider, hazard & quiet-hours toggles,
+ * 3 shortcut pills (Cek notifikasi, Keluarga, Mode mudah), and bottom white pill "Uji suara".
  */
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onBack,
@@ -49,8 +33,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     isSpeaking,
     speakingSource,
     activeVoiceTranscript,
-    setVoiceLanguage,
-    setAlertFilterMode,
     setVoiceVolume,
     toggleHazard,
     toggleQuietHours,
@@ -87,31 +69,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(Spacing.xl, insets.bottom + Spacing.md) },
+          { paddingBottom: Math.max(Spacing.xl + 12, insets.bottom + Spacing.lg) },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Language Morph Switcher */}
-        <MorphSegmentedControl
-          options={LANG_OPTIONS}
-          value={settings.voiceLanguage}
-          onChange={(lang) => setVoiceLanguage(lang)}
-          variant="dark"
-        />
-
-        {/* Alert Importance Filter Morph Switcher */}
-        <View style={styles.filterBlock}>
-          <MorphSegmentedControl
-            options={FILTER_OPTIONS}
-            value={settings.alertFilterMode}
-            onChange={(mode) => setAlertFilterMode(mode)}
-            variant="dark"
-          />
-          <Text style={styles.filterCaption}>
-            Waspada ke atas, erupsi, laporan gempa & longsor
-          </Text>
-        </View>
-
         {/* Volume Glass Card */}
         <View style={styles.glassCard}>
           <View style={styles.volumeTop}>
@@ -290,14 +251,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.pageMargin,
     paddingTop: Spacing.sm,
     gap: Spacing.md,
-  },
-  filterBlock: {
-    gap: 6,
-  },
-  filterCaption: {
-    ...Typography.bodySm,
-    color: 'rgba(219, 234, 254, 0.65)',
-    textAlign: 'center',
   },
   glassCard: {
     backgroundColor: Palette.glassBg,
