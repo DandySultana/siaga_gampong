@@ -42,11 +42,19 @@ export const WidgetHubScreen: React.FC<WidgetHubScreenProps> = ({ onBack }) => {
     ? 'Bur Ni Telong'
     : 'Seulawah Agam';
   const volcanoLevel =
-    summary?.hazards.volcano.officialLevelLabel ?? 'Level I (Normal)';
+    summary?.hazards.volcano.officialLevelLabel ?? 'Memuat status...';
   const secondaryLine =
     region.id === 'aceh_tengah' || region.id === 'bener_meriah'
-      ? `Gerakan tanah: ${summary?.hazards.ground_movement.title ?? 'Terpantau'}`
+      ? `Gerakan tanah: ${summary?.hazards.ground_movement.title ?? 'Memuat data...'}`
       : `Gempa: ${summary?.hazards.earthquake.hasNewInfo ? summary.hazards.earthquake.title : 'belum ada kajian'}`;
+  const isStaleOrOffline = Boolean(summary?.isOfflineCache || summary?.isStaleCache);
+  const timeStampDisplay = summary?.updatedAtDisplay ?? 'Memuat waktu...';
+  const widgetTimeLabel = isStaleOrOffline
+    ? `${region.shortName} • Bukan data terkini • ${timeStampDisplay}`
+    : `${region.shortName} • ${timeStampDisplay}`;
+  const notifTimeLabel = isStaleOrOffline
+    ? `Bukan data terkini (offline) • ${timeStampDisplay} • MAGMA Indonesia, PVMBG`
+    : `${timeStampDisplay} • MAGMA Indonesia, PVMBG`;
 
   const handlePinWidget = async () => {
     const res = await pinAndroidHomeWidget();
@@ -101,11 +109,8 @@ export const WidgetHubScreen: React.FC<WidgetHubScreenProps> = ({ onBack }) => {
           style={styles.widgetCard}
         >
           <View style={styles.widgetTopRow}>
-            <Text style={styles.widgetRegion}>
-              {region.shortName} •{' '}
-              {summary?.isOfflineCache
-                ? 'Data tersimpan'
-                : summary?.updatedAtDisplay ?? 'Terkini'}
+            <Text style={styles.widgetRegion} numberOfLines={2}>
+              {widgetTimeLabel}
             </Text>
             <MorphPressable
               onPress={() => playSummaryAudio('widget')}
@@ -159,9 +164,7 @@ export const WidgetHubScreen: React.FC<WidgetHubScreenProps> = ({ onBack }) => {
         <View style={styles.notifGlassCard}>
           <View style={styles.notifTextCol}>
             <Text style={styles.notifTitle}>Info baru • {region.shortName}</Text>
-            <Text style={styles.notifMeta}>
-              {summary?.updatedAtDisplay ?? 'Terkini'} • MAGMA Indonesia, PVMBG
-            </Text>
+            <Text style={styles.notifMeta}>{notifTimeLabel}</Text>
             <Text style={styles.notifDisclaimer}>
               Bukan kanal peringatan resmi PVMBG
             </Text>

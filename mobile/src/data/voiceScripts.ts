@@ -45,34 +45,51 @@ export function buildSummaryVoiceScript(
   const shortAction = getShortActionText(headline, language);
   const title = headline?.title ?? 'Informasi geologi terkini';
   const shortDesc = headline?.shortDescription ?? '';
+  const isStaleOrOffline = summary.isOfflineCache || summary.isStaleCache;
+  const offlineNote = isStaleOrOffline
+    ? language === 'aceh'
+      ? 'Catatan: nyoe data teusimpan offline, kon data barô.'
+      : language === 'gayo'
+        ? 'Catatan: ini data tersimpan offline, nume data terbaru.'
+        : 'Catatan: ini data tersimpan offline, bukan data terkini.'
+    : '';
 
   if (language === 'aceh') {
     return [
       `Assalamualaikum wareh di ${summary.regionName}.`,
       `Nyoe haba dari MAGMA Indonesia, PVMBG, geupeubarô bak ${summary.updatedAtDisplay}.`,
+      offlineNote,
       `${title}.`,
       `Tindakan sigra: ${shortAction}`,
       `Aplikasi nyoe kon kanal peuringatan resmi PVMBG.`,
-    ].join(' ');
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
 
   if (language === 'gayo') {
     return [
       `Assalamualaikum sudere i ${summary.regionName}.`,
       `Ini keber ari MAGMA Indonesia, PVMBG, iperbaharui waktu ${summary.updatedAtDisplay}.`,
+      offlineNote,
       `${title}.`,
       `Langkah singkat: ${shortAction}`,
       `Aplikasi ini nume kanal peringatan resmi PVMBG.`,
-    ].join(' ');
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
 
   return [
     `Informasi kebencanaan geologi untuk ${summary.regionName}.`,
     `Sumber: MAGMA Indonesia, PVMBG, diperbarui ${summary.updatedAtDisplay}.`,
+    offlineNote,
     `${title}. ${shortDesc}`,
     `Panduan singkat: ${shortAction}`,
     `Aplikasi ini bukan kanal peringatan resmi PVMBG.`,
-  ].join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 export function buildDetailVoiceScript(

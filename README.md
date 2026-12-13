@@ -21,7 +21,8 @@ Selain itu, sebagian wilayah pedesaan dan dataran tinggi sering mengalami sinyal
 3. **Widget Layar Utama Android (`SiagaGampongWidget`):** Widget native Android (`react-native-android-widget`) menampilkan daerah pilihan, maskot indikator kondisi yang mencerminkan data resmi, informasi terakhir, waktu pembaruan, **tombol cepat putar suara langsung dari Home Screen**, serta baris atribusi resmi MAGMA.
 4. **Mode Offline (Cache Lokal dengan Penanda Jelas):** Data terakhir dari MAGMA tersimpan di penyimpanan perangkat (`AsyncStorage`) sehingga tetap dapat dibuka saat sinyal lemah/internet mati, disertai label eksplisit **`Data offline`** dan waktu pembaruan terakhir.
 5. **Data Hujan Pelengkap Open-Meteo (Terpisah Jelas):** Menampilkan kondisi hujan dan suhu setempat dari Open-Meteo (CC-BY 4.0) dengan label terpisah (`Cuaca pelengkap: Open-Meteo (bukan status MAGMA)`) tanpa mencampur atau menafsir ulang data MAGMA.
-6. **Jam Senyap (`22.00 – 05.00 WIB`) & Kontrol Pengguna:** Pengguna dapat mengatur jenis bencana yang dipantau, bahasa suara, volume, dan jam senyap.
+6. **Mode Ganda (Reguler/Dewasa & Lansia 60+):** Alur onboarding bercabang sejak awal — **Mode Reguler (<60 tahun)** dengan beranda ringkas, panduan Gempa/Longsor/Gunung api, Darurat (SMS *"Saya aman"*, 112, BPBD daerah, titik kumpul offline), Kontak Keluarga, Tas Siaga + Riwayat info; serta **Mode Lansia (60+ tahun)** kontras tinggi dengan 3 tombol raksasa (*Dengar*, *Darurat*, *Panduan*) yang bisa dialihkan kapan saja via Pengaturan (*Mode mudah*).
+7. **Jam Senyap (`22.00 – 05.00 WIB`) + Pengecualian Siaga & Awas:** Pengguna dapat mengatur jenis bencana, filter (*Yang penting* / *Semua info*), bahasa suara, volume, jam senyap, dan menjaga status **Siaga & Awas tetap berbunyi**.
 
 ## 3. Arsitektur & Pemanfaatan API MAGMA
 Sesuai **Ketentuan Teknis dan Keamanan (Lampiran Bagian 2 & 3)**, seluruh autentikasi dan permintaan ke API MAGMA dilakukan **hanya dari sisi server (`backend/`)**. Aplikasi mobile tidak pernah menyimpan `App ID`, `Secret Key`, maupun `Bearer Token`.
@@ -66,8 +67,8 @@ Sesuai **Ketentuan Teknis dan Keamanan (Lampiran Bagian 2 & 3)**, seluruh autent
 │       ├── theme/           # Design tokens (warna, tipografi Poppins/Lato/Source Code Pro)
 │       ├── data/            # regions.ts, voiceScripts.ts, mockMagmaData.ts
 │       ├── services/        # apiClient, storageService, voiceService, notificationService, widgetSyncService
-│       ├── components/      # SiagaLogo, MascotBadge, AttributionFooter, HazardCard, RegionMapCard, VoiceTranscriptBanner
-│       ├── screens/         # SelectRegionScreen, HomeScreen, DetailScreen, SettingsScreen, PreviewHubScreen
+│       ├── components/      # GradientSurface, Illustrations, MorphPrimitives, AttributionFooter, RegionMapCard, VoiceTranscriptBanner
+│       ├── screens/         # Welcome, SelectAge, SelectRegion, SelectLanguage, PermissionSetup, Home, Detail, Guide, Emergency, FamilyContacts, EmergencyBag, Settings, WidgetHub, ElderlySetup, ElderlyHome, ElderlyGuide, ElderlyEmergency, ElderlyWidget
 │       └── widget/          # SiagaGampongWidget.tsx & widgetTaskHandler.tsx (Android Home Screen Widget)
 └── docs/
     ├── DEPENDENCIES_AND_LICENSES.md   # Daftar lengkap komponen, versi, sumber, dan lisensi

@@ -64,32 +64,51 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setRefreshing(false);
   };
 
-  const leftHazard: HazardCardData | null = summary
-    ? isGayoHighland
-      ? summary.hazards.ground_movement
-      : summary.hazards.earthquake
-    : null;
-  const volcanoHazard: HazardCardData | null = summary ? summary.hazards.volcano : null;
+  const enabledHazards: HazardCardData[] = summary
+    ? region.relevantHazards
+        .filter((cat) => settings.enabledHazards[cat])
+        .map((cat) => summary.hazards[cat])
+    : [];
+
+  const primaryTwoHazards = enabledHazards.slice(0, 2);
+  const extraHazards = enabledHazards.slice(2);
 
   const volcanoShortTitle = region.nearestVolcanoCodes.includes('TEL')
     ? 'Bur Ni Telong'
     : 'Seulawah Agam';
 
-  const volcanoStatusText =
-    volcanoHazard?.officialLevel === 1
-      ? 'Level I Normal'
-      : volcanoHazard?.officialLevelLabel ?? 'Level I Normal';
-
-  const isVolcanoElevated = (volcanoHazard?.officialLevel ?? 1) >= 2;
-
-  const leftCardLabel = isGayoHighland ? 'Gerakan tanah' : 'Gempa';
-  const leftCardValue = leftHazard
-    ? leftHazard.hasNewInfo
-      ? leftHazard.title
-      : isGayoHighland
-        ? 'Zona terpantau'
-        : 'Belum ada kajian'
-    : 'Memuat data...';
+  const getHazardCardMeta = (hazard: HazardCardData) => {
+    if (hazard.category === 'volcano') {
+      const levelLabel =
+        hazard.officialLevel === 1
+          ? 'Level I Normal'
+          : hazard.officialLevelLabel ?? 'Memuat status...';
+      const elevated = (hazard.officialLevel ?? 1) >= 2;
+      return {
+        title: volcanoShortTitle,
+        value: levelLabel,
+        tone: elevated ? ('warning' as const) : ('normal' as const),
+        icon: 'terrain' as const,
+        navyIcon: true,
+      };
+    }
+    if (hazard.category === 'ground_movement') {
+      return {
+        title: 'Gerakan tanah',
+        value: hazard.hasNewInfo ? hazard.title : 'Zona terpantau',
+        tone: hazard.hasNewInfo ? ('warning' as const) : ('muted' as const),
+        icon: 'landslide' as const,
+        navyIcon: false,
+      };
+    }
+    return {
+      title: 'Gempa',
+      value: hazard.hasNewInfo ? hazard.title : 'Belum ada kajian',
+      tone: hazard.hasNewInfo ? ('warning' as const) : ('muted' as const),
+      icon: 'pulse' as const,
+      navyIcon: false,
+    };
+  };
 
   return (
     <GradientSurface preset="light_ice_glow" style={styles.root}>
@@ -148,6 +167,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           borderRadius={28}
           style={styles.heroCard}
         >
+          {/* Subtle badge clarifying Hero is preparedness guidance, not an active warning */}
+          <View style={styles.heroGuidePill}>
+            <Text style={styles.heroGuidePillText}>Panduan • Bukan peringatan</Text>
+          </View>
+
           {/* Floating 3D Illustration anchored top-right */}
           <View pointerEvents="none" style={styles.heroArtworkTopRight}>
             {isGayoHighland ? (
@@ -191,66 +215,100 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         )}
 
-        {/* 2-Column Equal 50/50 Regional MAGMA Hazard Cards */}
-        <View style={styles.twoColRow}>
-          <MorphPressable
-            onPress={() => leftHazard && onOpenDetail(leftHazard)}
-            style={styles.hazardCard}
-            accessibilityRole="button"
-          >
-            <View style={styles.hazardIconBlue}>
-              <MaterialCommunityIcons
-                name={isGayoHighland ? 'landslide' : 'pulse'}
-                size={24}
-                color={Palette.white}
-              />
-            </View>
-            <View style={styles.hazardTextGroup}>
-              <Text style={styles.hazardCardTitle} numberOfLines={1}>
-                {leftCardLabel}
-              </Text>
-              <Text
-                numberOfLines={2}
-                style={[
-                  styles.hazardCardValue,
-                  leftHazard?.hasNewInfo && styles.hazardCardValueWarning,
-                ]}
-              >
-                {leftCardValue}
-              </Text>
-            </View>
-          </MorphPressable>
+        {/* Regional MAGMA Hazard Cards (respecting Settings enabledHazards filter) */}
+        {!summary ? (
+          <View style={styles.emptyHazardCard}>
+            <Text style={styles.hazardCardValue}>Memuat informasi resmi MAGMA...</Text>
+          </View>
+        ) : primaryTwoHazards.length === 0 ? (
+          <View style={styles.emptyHazardCard}>
+            <Text style={styles.hazardCardValue}>
+              Semua kategori bencana dimatikan di Pengaturan.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.twoColRow}>
+            {primaryTwoHazards.map((hazard) => {
+              const meta = getHazardCardMeta(hazard);
+              return (
+                <MorphPressable
+                  key={hazard.id}
+                  onPress={() => onOpenDetail(hazard)}
+                  style={styles.hazardCard}
+                  accessibilityRole="button"
+                >
+                  <View
+                    style={meta.navyIcon ? styles.hazardIconNavy : styles.hazardIconBlue}
+                  >
+                    <MaterialCommunityIcons
+                      name={meta.icon}
+                      size={24}
+                      color={Palette.white}
+                    />
+                  </View>
+                  <View style={styles.hazardTextGroup}>
+                    <Text style={styles.hazardCardTitle} numberOfLines={1}>
+                      {meta.title}
+                    </Text>
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        styles.hazardCardValue,
+                        meta.tone === 'normal' && styles.hazardCardValueNormal,
+                        meta.tone === 'warning' && styles.hazardCardValueWarning,
+                      ]}
+                    >
+                      {meta.value}
+                    </Text>
+                  </View>
+                </MorphPressable>
+              );
+            })}
+          </View>
+        )}
 
-          <MorphPressable
-            onPress={() => volcanoHazard && onOpenDetail(volcanoHazard)}
-            style={styles.hazardCard}
-            accessibilityRole="button"
-          >
-            <View style={styles.hazardIconNavy}>
-              <MaterialCommunityIcons
-                name="terrain"
-                size={24}
-                color={Palette.white}
+        {/* 3rd Relevant Hazard Card when enabled (e.g., Aceh Besar / Gayo) */}
+        {extraHazards.map((hazard) => {
+          const meta = getHazardCardMeta(hazard);
+          return (
+            <MorphPressable
+              key={hazard.id}
+              onPress={() => onOpenDetail(hazard)}
+              style={styles.extraHazardCard}
+              accessibilityRole="button"
+            >
+              <View style={styles.extraHazardLeft}>
+                <View style={styles.extraHazardIcon}>
+                  <MaterialCommunityIcons
+                    name={meta.icon}
+                    size={18}
+                    color={Palette.white}
+                  />
+                </View>
+                <View style={styles.extraHazardText}>
+                  <Text style={styles.hazardCardTitle} numberOfLines={1}>
+                    {meta.title}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.hazardCardValue,
+                      meta.tone === 'normal' && styles.hazardCardValueNormal,
+                      meta.tone === 'warning' && styles.hazardCardValueWarning,
+                    ]}
+                  >
+                    {meta.value}
+                  </Text>
+                </View>
+              </View>
+              <MaterialIcons
+                name="chevron-right"
+                size={22}
+                color={Palette.inkSecondary}
               />
-            </View>
-            <View style={styles.hazardTextGroup}>
-              <Text style={styles.hazardCardTitle} numberOfLines={1}>
-                {volcanoShortTitle}
-              </Text>
-              <Text
-                numberOfLines={2}
-                style={[
-                  styles.hazardCardValue,
-                  isVolcanoElevated
-                    ? styles.hazardCardValueWarning
-                    : styles.hazardCardValueNormal,
-                ]}
-              >
-                {volcanoStatusText}
-              </Text>
-            </View>
-          </MorphPressable>
-        </View>
+            </MorphPressable>
+          );
+        })}
 
         {/* Full-Width Cobalt Open-Meteo Weather Bar */}
         {summary?.openMeteo && (
@@ -406,6 +464,22 @@ const styles = StyleSheet.create({
     shadowRadius: 22,
     elevation: 7,
   },
+  heroGuidePill: {
+    position: 'absolute',
+    top: 16,
+    left: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.24)',
+    borderRadius: Radii.full,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+  },
+  heroGuidePillText: {
+    ...Typography.labelSm,
+    fontSize: 10.5,
+    color: 'rgba(239, 246, 255, 0.92)',
+  },
   heroArtworkTopRight: {
     position: 'absolute',
     top: 10,
@@ -511,6 +585,45 @@ const styles = StyleSheet.create({
     ...Typography.labelMd,
     fontSize: 13,
     color: Palette.warningAmber,
+  },
+  emptyHazardCard: {
+    backgroundColor: Palette.white,
+    borderRadius: 20,
+    padding: 16,
+    alignItems: 'center',
+  },
+  extraHazardCard: {
+    backgroundColor: Palette.white,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    shadowColor: '#0A1C54',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  extraHazardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  extraHazardIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: '#3B7BFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  extraHazardText: {
+    flex: 1,
+    gap: 1,
   },
   weatherBar: {
     width: '100%',

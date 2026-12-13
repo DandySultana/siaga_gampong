@@ -67,10 +67,14 @@ export async function triggerSampleLockScreenNotification(
     }
 
     const shortAction = getShortActionText(headline, options.language);
+    const offlinePrefix =
+      summary.isOfflineCache || summary.isStaleCache
+        ? '(Bukan data terkini / cache offline) '
+        : '';
     await Notifications.scheduleNotificationAsync({
       content: {
         title: `Info baru • ${summary.regionName}`,
-        body: `${headline.title}. ${shortAction} ${summary.updatedAtDisplay}. MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.`,
+        body: `${offlinePrefix}${headline.title}. ${shortAction} ${summary.updatedAtDisplay}. MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.`,
         sound: !silentNow,
         data: {
           regionId: summary.regionId,

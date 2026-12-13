@@ -14,6 +14,7 @@ import { Palette, Radii, Spacing, Typography } from '../theme/tokens';
 interface PermissionSetupScreenProps {
   onDone: () => void;
   onBack: () => void;
+  isCheckMode?: boolean;
 }
 
 /**
@@ -24,6 +25,7 @@ interface PermissionSetupScreenProps {
 export const PermissionSetupScreen: React.FC<PermissionSetupScreenProps> = ({
   onDone,
   onBack,
+  isCheckMode = false,
 }) => {
   const insets = useSafeAreaInsets();
   const {
@@ -76,7 +78,9 @@ export const PermissionSetupScreen: React.FC<PermissionSetupScreenProps> = ({
   };
 
   const handleFinish = async () => {
-    await completeOnboarding('reguler');
+    if (!isCheckMode) {
+      await completeOnboarding('reguler');
+    }
     onDone();
   };
 

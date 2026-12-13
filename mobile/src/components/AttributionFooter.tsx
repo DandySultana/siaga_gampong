@@ -66,7 +66,7 @@ export const AttributionFooter: React.FC<AttributionFooterProps> = ({
           isLight
             ? isStale
               ? styles.timestampAmberLight
-              : styles.timestampAmberLight
+              : styles.timestampNormalLight
             : isStale
               ? styles.timestampAmberDark
               : styles.timestampDark,
@@ -101,6 +101,9 @@ const styles = StyleSheet.create({
   },
   timestampAmberLight: {
     color: Palette.warningAmber,
+  },
+  timestampNormalLight: {
+    color: Palette.inkSecondary,
   },
   timestampAmberDark: {
     color: Palette.warningAmberLight,

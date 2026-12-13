@@ -36,6 +36,11 @@ export const ElderlyWidgetScreen: React.FC<ElderlyWidgetScreenProps> = ({
   const [pinMsg, setPinMsg] = useState<string | null>(null);
   const region = getRegionById(settings.selectedRegionId);
   const isPlayingHere = isSpeaking && speakingSource === 'widget';
+  const isStaleOrOffline = Boolean(summary?.isOfflineCache || summary?.isStaleCache);
+  const timeLabel = summary?.updatedAtDisplay ?? 'Memuat waktu...';
+  const attrLine = isStaleOrOffline
+    ? `MAGMA Indonesia, PVMBG • Bukan data terkini (offline) • ${timeLabel}`
+    : `MAGMA Indonesia, PVMBG • ${timeLabel}`;
 
   const handlePin = async () => {
     const res = await pinAndroidHomeWidget();
@@ -85,9 +90,7 @@ export const ElderlyWidgetScreen: React.FC<ElderlyWidgetScreenProps> = ({
             </Text>
           </MorphPressable>
 
-          <Text style={styles.cardAttr}>
-            MAGMA Indonesia, PVMBG • {summary?.updatedAtDisplay ?? 'Terkini'}
-          </Text>
+          <Text style={styles.cardAttr}>{attrLine}</Text>
           <Text style={styles.cardDisclaimer}>
             Bukan kanal peringatan resmi PVMBG
           </Text>
@@ -112,9 +115,7 @@ export const ElderlyWidgetScreen: React.FC<ElderlyWidgetScreenProps> = ({
         <Text style={styles.sectionTitle}>Notifikasi</Text>
         <View style={styles.whiteCard}>
           <Text style={styles.cardRegion}>Ada info baru</Text>
-          <Text style={styles.cardAttr}>
-            MAGMA Indonesia, PVMBG • {summary?.updatedAtDisplay ?? 'Terkini'}
-          </Text>
+          <Text style={styles.cardAttr}>{attrLine}</Text>
           <Text style={styles.cardDisclaimer}>
             Bukan kanal peringatan resmi PVMBG
           </Text>

@@ -47,7 +47,7 @@ type ActiveRoute =
   | { name: 'change_region' }
   | { name: 'guide' }
   | { name: 'emergency' }
-  | { name: 'family'; returnTo: 'emergency' | 'settings' }
+  | { name: 'family'; returnTo: 'emergency' | 'elderly_emergency' | 'settings' }
   | { name: 'emergency_bag' }
   | { name: 'settings' }
   | { name: 'permission_check' }
@@ -304,6 +304,7 @@ const AppRouter: React.FC = () => {
       case 'permission_check':
         return (
           <PermissionSetupScreen
+            isCheckMode
             onBack={() => navigate({ name: 'settings' })}
             onDone={() => navigate({ name: 'settings' })}
           />
@@ -340,6 +341,9 @@ const AppRouter: React.FC = () => {
         return (
           <ElderlyEmergencyScreen
             onBack={() => navigate({ name: 'elderly_home' })}
+            onOpenFamily={() =>
+              navigate({ name: 'family', returnTo: 'elderly_emergency' })
+            }
           />
         );
 

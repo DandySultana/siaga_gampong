@@ -14,6 +14,7 @@ import { Palette, Radii, Spacing, Typography } from '../theme/tokens';
 
 interface ElderlyEmergencyScreenProps {
   onBack: () => void;
+  onOpenFamily?: () => void;
 }
 
 /**
@@ -24,6 +25,7 @@ interface ElderlyEmergencyScreenProps {
  */
 export const ElderlyEmergencyScreen: React.FC<ElderlyEmergencyScreenProps> = ({
   onBack,
+  onOpenFamily,
 }) => {
   const insets = useSafeAreaInsets();
   const { settings } = useApp();
@@ -74,14 +76,29 @@ export const ElderlyEmergencyScreen: React.FC<ElderlyEmergencyScreenProps> = ({
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <MorphPressable
-          onPress={onBack}
-          style={styles.backPill}
-          accessibilityRole="button"
-        >
-          <MaterialIcons name="arrow-back" size={22} color={Palette.white} />
-          <Text style={styles.backPillText}>Kembali</Text>
-        </MorphPressable>
+        <View style={styles.topRow}>
+          <MorphPressable
+            onPress={onBack}
+            style={styles.backPill}
+            accessibilityRole="button"
+          >
+            <MaterialIcons name="arrow-back" size={22} color={Palette.white} />
+            <Text style={styles.backPillText}>Kembali</Text>
+          </MorphPressable>
+
+          {onOpenFamily ? (
+            <MorphPressable
+              onPress={onOpenFamily}
+              style={styles.backPill}
+              accessibilityRole="button"
+            >
+              <MaterialIcons name="group" size={20} color={Palette.white} />
+              <Text style={styles.backPillText}>
+                Keluarga ({settings.familyContacts.length})
+              </Text>
+            </MorphPressable>
+          ) : null}
+        </View>
 
         <View style={styles.giantStack}>
           <MorphPressable
@@ -143,6 +160,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.pageMargin + 2,
     justifyContent: 'space-between',
     gap: Spacing.lg,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
   },
   backPill: {
     alignSelf: 'flex-start',

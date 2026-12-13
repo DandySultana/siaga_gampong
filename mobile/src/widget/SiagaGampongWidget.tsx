@@ -22,7 +22,7 @@ export function SiagaGampongWidget({ summary }: SiagaGampongWidgetProps) {
   const volcano = summary.hazards.volcano;
   const isStaleOrOffline = summary.isOfflineCache || summary.isStaleCache;
   const timeHeader = isStaleOrOffline
-    ? `${summary.regionName} • Data tersimpan`
+    ? `${summary.regionName} • Bukan data terkini • ${summary.updatedAtDisplay}`
     : `${summary.regionName} • ${summary.updatedAtDisplay}`;
 
   const primaryLine = volcano?.officialLevelLabel
