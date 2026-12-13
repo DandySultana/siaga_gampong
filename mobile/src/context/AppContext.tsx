@@ -14,7 +14,7 @@ import {
   loadSettings,
   saveSettings,
 } from '../services/storageService';
-import { speakText, stopVoice } from '../services/voiceService';
+import { speakText, stopVoice, warmupVoiceEngine } from '../services/voiceService';
 import { syncAndroidHomeWidget } from '../services/widgetSyncService';
 import {
   AlertFilterMode,
@@ -130,6 +130,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     let mounted = true;
+    warmupVoiceEngine().catch(() => {});
     (async () => {
       const stored = await loadSettings();
       if (!mounted) return;

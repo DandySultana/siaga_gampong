@@ -278,6 +278,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             },
             {
               label: 'Simulasi mode offline',
+              subtitle: settings.simulateOfflineMode
+                ? 'Aktif • Memaksa pakai cache lokal (bukan data terkini)'
+                : 'Uji tampilan & cache lokal saat sinyal HP mati',
               value: settings.simulateOfflineMode,
               onToggle: handleToggleSimulateOffline,
             },
@@ -289,7 +292,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 idx < arr.length - 1 && styles.toggleDivider,
               ]}
             >
-              <Text style={styles.toggleLabel}>{item.label}</Text>
+              <View style={styles.toggleTextCol}>
+                <Text style={styles.toggleLabel}>{item.label}</Text>
+                {'subtitle' in item && item.subtitle ? (
+                  <Text style={styles.toggleSub}>{item.subtitle}</Text>
+                ) : null}
+              </View>
               <Switch
                 value={item.value}
                 onValueChange={item.onToggle}
@@ -333,7 +341,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </MorphPressable>
         </View>
 
-        {isPlayingTest && (
+        {(isPlayingTest || Boolean(activeVoiceTranscript)) && (
           <VoiceTranscriptBanner
             transcript={activeVoiceTranscript}
             language={settings.voiceLanguage}
@@ -493,11 +501,20 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.09)',
   },
+  toggleTextCol: {
+    flex: 1,
+    gap: 2,
+    paddingRight: 10,
+  },
   toggleLabel: {
     ...Typography.bodyLg,
     fontSize: 15,
     color: Palette.white,
-    flex: 1,
+  },
+  toggleSub: {
+    ...Typography.bodySm,
+    fontSize: 11.5,
+    color: 'rgba(219, 234, 254, 0.65)',
   },
   shortcutRow: {
     flexDirection: 'row',

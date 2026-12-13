@@ -70,8 +70,12 @@ export const ElderlyHomeScreen: React.FC<ElderlyHomeScreenProps> = ({
           <Text style={styles.regionHero} numberOfLines={2}>
             {region.shortName}
           </Text>
-          {summary?.isOfflineCache ? (
-            <Text style={styles.offlineTag}>Mode offline • Data tersimpan</Text>
+          {settings.simulateOfflineMode || summary?.isOfflineCache ? (
+            <Text style={styles.offlineTag}>
+              {settings.simulateOfflineMode
+                ? 'Simulasi Mode Offline Aktif • Data tersimpan'
+                : 'Mode offline • Data tersimpan'}
+            </Text>
           ) : null}
         </View>
 
@@ -102,7 +106,7 @@ export const ElderlyHomeScreen: React.FC<ElderlyHomeScreenProps> = ({
             </Text>
           </MorphPressable>
 
-          {isPlayingHere && (
+          {(isPlayingHere || Boolean(activeVoiceTranscript)) && (
             <VoiceTranscriptBanner
               transcript={activeVoiceTranscript}
               language={settings.voiceLanguage}

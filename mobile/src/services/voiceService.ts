@@ -5,11 +5,28 @@ import { VoiceLanguage } from '../types/geohazard';
 let activeSessionId = 0;
 let isCurrentlySpeaking = false;
 let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let startWatchdogTimer: ReturnType<typeof setTimeout> | null = null;
 
-function clearFallbackTimer(): void {
+interface CachedVoiceChoice {
+  initialized: boolean;
+  voiceIdentifier?: string;
+  languageCode?: string;
+  availableCount: number;
+}
+
+let cachedIndonesianVoice: CachedVoiceChoice = {
+  initialized: false,
+  availableCount: 0,
+};
+
+function clearTimers(): void {
   if (fallbackTimer) {
     clearTimeout(fallbackTimer);
     fallbackTimer = null;
+  }
+  if (startWatchdogTimer) {
+    clearTimeout(startWatchdogTimer);
+    startWatchdogTimer = null;
   }
 }
 
@@ -18,10 +35,61 @@ export function isWithinQuietHours(now: Date = new Date()): boolean {
   return hour >= 22 || hour < 5;
 }
 
+/**
+ * Pre-initializes Android/iOS TextToSpeech engine when the app starts and discovers
+ * the best LOCAL (offline-capable) Indonesian voice so playback starts instantly
+ * without stalling on network-only voices or first-call TTS engine binding.
+ */
+export async function warmupVoiceEngine(): Promise<void> {
+  if (Platform.OS === 'web') {
+    try {
+      window.speechSynthesis?.getVoices?.();
+    } catch {
+      // Ignore web voice warmup errors
+    }
+    return;
+  }
+
+  try {
+    const voices = await Promise.race<Speech.Voice[]>([
+      Speech.getAvailableVoicesAsync(),
+      new Promise<Speech.Voice[]>((resolve) => setTimeout(() => resolve([]), 3500)),
+    ]);
+
+    const idVoices = voices.filter((v) => {
+      const lang = (v.language ?? '').toLowerCase();
+      return lang === 'id' || lang.startsWith('id-') || lang === 'in' || lang.startsWith('in-');
+    });
+
+    // Strongly prefer offline/local voices (avoid "-network" Google TTS voices that stay silent offline)
+    const localIdVoice =
+      idVoices.find((v) => {
+        const key = `${v.identifier ?? ''} ${v.name ?? ''}`.toLowerCase();
+        return key.includes('local') && !key.includes('network');
+      }) ??
+      idVoices.find((v) => {
+        const key = `${v.identifier ?? ''} ${v.name ?? ''}`.toLowerCase();
+        return !key.includes('network');
+      }) ??
+      idVoices[0];
+
+    cachedIndonesianVoice = {
+      initialized: true,
+      voiceIdentifier: localIdVoice?.identifier,
+      languageCode: localIdVoice ? 'id' : undefined,
+      availableCount: voices.length,
+    };
+  } catch {
+    cachedIndonesianVoice = {
+      initialized: true,
+      availableCount: 0,
+    };
+  }
+}
+
 export async function stopVoice(): Promise<void> {
   activeSessionId += 1;
-  clearFallbackTimer();
-  const wasSpeaking = isCurrentlySpeaking;
+  clearTimers();
   isCurrentlySpeaking = false;
 
   try {
@@ -31,19 +99,18 @@ export async function stopVoice(): Promise<void> {
       }
       return;
     }
-    if (wasSpeaking) {
-      await Speech.stop();
-    }
+    await Speech.stop();
   } catch {
     // Ignore stop errors if TTS engine is idle or unavailable
   }
 }
 
 /**
- * Deterministic instant TTS playback.
- * IMPORTANT: Never awaits getAvailableVoicesAsync() or unnecessary Speech.stop()
- * before Speech.speak(), because both can hang on first TTS init on some Android devices.
- * SpeechModule.kt already validates locale availability and falls back cleanly.
+ * Deterministic TTS playback with automatic local-voice preference and Android fallback retry.
+ * - Prefers local offline Indonesian voice so audio works reliably without internet.
+ * - If Android TTS does not emit onStart within 2.5s (e.g. missing Indonesian voice pack or
+ *   stalled engine), automatically retries once with the device's default TTS voice.
+ * - Surfaces an actionable message if the device TTS engine fails or volume is 0%.
  */
 export async function speakText(params: {
   text: string;
@@ -60,7 +127,7 @@ export async function speakText(params: {
     await stopVoice();
   } else {
     activeSessionId += 1;
-    clearFallbackTimer();
+    clearTimers();
   }
 
   const sessionId = ++activeSessionId;
@@ -68,20 +135,21 @@ export async function speakText(params: {
   const finishIfCurrent = (cb?: () => void) => {
     if (sessionId !== activeSessionId) return;
     isCurrentlySpeaking = false;
-    clearFallbackTimer();
+    clearTimers();
     cb?.();
   };
 
   if (volume <= 0.01) {
-    finishIfCurrent(onDone);
+    finishIfCurrent(() =>
+      onError?.('Volume suara aplikasi berada di 0%. Naikkan slider Volume di Pengaturan.')
+    );
     return;
   }
 
-  const rate = language === 'id' ? 0.96 : 0.88;
+  const rate = language === 'id' ? 0.96 : 0.9;
   isCurrentlySpeaking = true;
 
-  // Safety timeout so UI never stays stuck in playing state
-  const estimatedMs = Math.max(6000, Math.min(45000, text.length * 105));
+  const estimatedMs = Math.max(8000, Math.min(50000, text.length * 115));
   fallbackTimer = setTimeout(() => {
     finishIfCurrent(onDone);
   }, estimatedMs);
@@ -108,7 +176,8 @@ export async function speakText(params: {
           if (sessionId === activeSessionId) onStart?.();
         };
         utterance.onend = () => finishIfCurrent(onDone);
-        utterance.onerror = () => finishIfCurrent(() => onError?.('Web speech gagal diputar'));
+        utterance.onerror = () =>
+          finishIfCurrent(() => onError?.('Web speech gagal diputar'));
         window.speechSynthesis.speak(utterance);
         return;
       }
@@ -118,26 +187,95 @@ export async function speakText(params: {
     return;
   }
 
-  try {
-    // Fire Speech.speak immediately without blocking async calls beforehand.
-    // Android SpeechModule.kt accepts ISO 639-1 ("id") and falls back to device locale if missing.
-    Speech.speak(text, {
-      language: 'id',
+  // Ensure TTS engine has had a quick chance to warm up if not done yet
+  if (!cachedIndonesianVoice.initialized) {
+    await warmupVoiceEngine();
+    if (sessionId !== activeSessionId) return;
+  }
+
+  const attemptSpeak = (useDefaultFallback: boolean) => {
+    if (sessionId !== activeSessionId) return;
+    let started = false;
+
+    const options: Speech.SpeechOptions = {
       pitch: 1.0,
       rate,
       volume,
       onStart: () => {
+        started = true;
+        if (startWatchdogTimer) {
+          clearTimeout(startWatchdogTimer);
+          startWatchdogTimer = null;
+        }
         if (sessionId === activeSessionId) onStart?.();
       },
       onDone: () => finishIfCurrent(onDone),
-      onStopped: () => finishIfCurrent(onDone),
-      onError: (err) => {
-        const msg = err?.message || 'Mesin TTS Android tidak aktif. Cek Setelan → Text-to-Speech.';
-        finishIfCurrent(() => onError?.(msg));
+      onStopped: () => {
+        // Ignore stop callback triggered internally when switching to fallback retry
+        if (started) {
+          finishIfCurrent(onDone);
+        }
       },
-    });
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Gagal memanggil mesin suara perangkat.';
-    finishIfCurrent(() => onError?.(msg));
+      onError: () => {
+        if (!useDefaultFallback && sessionId === activeSessionId) {
+          attemptSpeak(true);
+          return;
+        }
+        finishIfCurrent(() =>
+          onError?.(
+            'Suara belum dapat diputar. Pastikan volume Media HP naik dan layanan Text-to-Speech (Google Speech) aktif di Setelan HP.'
+          )
+        );
+      },
+    };
+
+    if (!useDefaultFallback) {
+      options.language = cachedIndonesianVoice.languageCode ?? 'id';
+      if (cachedIndonesianVoice.voiceIdentifier) {
+        options.voice = cachedIndonesianVoice.voiceIdentifier;
+      }
+    }
+
+    if (startWatchdogTimer) {
+      clearTimeout(startWatchdogTimer);
+    }
+
+    // Watchdog: if Android TTS silently fails to start within 2.5s, retry with device default voice
+    startWatchdogTimer = setTimeout(() => {
+      if (sessionId !== activeSessionId || started) return;
+      if (!useDefaultFallback) {
+        Speech.stop()
+          .catch(() => {})
+          .finally(() => attemptSpeak(true));
+      } else {
+        finishIfCurrent(() =>
+          onError?.(
+            'Suara tidak terdengar. Cek volume Media HP Anda & aktifkan "Pengenalan & Sintesis Ucapan Google" (Text-to-Speech) di Setelan Android.'
+          )
+        );
+      }
+    }, 2500);
+
+    try {
+      Speech.speak(text, options);
+    } catch {
+      if (!useDefaultFallback && sessionId === activeSessionId) {
+        attemptSpeak(true);
+      } else {
+        finishIfCurrent(() =>
+          onError?.('Gagal memanggil mesin suara perangkat Android.')
+        );
+      }
+    }
+  };
+
+  // Clear any stuck TTS queue before speaking
+  try {
+    await Speech.stop();
+  } catch {
+    // Ignore idle stop error
   }
+  if (sessionId !== activeSessionId) return;
+
+  attemptSpeak(false);
 }

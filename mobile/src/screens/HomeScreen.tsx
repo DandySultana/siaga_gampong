@@ -49,6 +49,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     activeVoiceTranscript,
     refreshSummary,
     setAlertFilterMode,
+    toggleSimulateOffline,
     playSummaryAudio,
     stopAudio,
   } = useApp();
@@ -174,6 +175,45 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         }
       >
+        {/* Clear Offline / Simulation Status Banner */}
+        {(settings.simulateOfflineMode ||
+          summary?.isOfflineCache ||
+          summary?.isStaleCache) && (
+          <View
+            style={[
+              styles.offlineBanner,
+              settings.simulateOfflineMode && styles.offlineBannerSimulated,
+            ]}
+          >
+            <MaterialIcons
+              name="cloud-off"
+              size={20}
+              color={settings.simulateOfflineMode ? '#9A3412' : '#92400E'}
+            />
+            <View style={styles.offlineBannerTextCol}>
+              <Text style={styles.offlineBannerTitle}>
+                {settings.simulateOfflineMode
+                  ? 'Simulasi mode offline aktif'
+                  : 'Mode offline • Data tersimpan'}
+              </Text>
+              <Text style={styles.offlineBannerSub}>
+                Menampilkan cache lokal perangkat (bukan data terkini).
+              </Text>
+            </View>
+            <MorphPressable
+              onPress={
+                settings.simulateOfflineMode ? toggleSimulateOffline : onRefresh
+              }
+              style={styles.offlineActionPill}
+              accessibilityRole="button"
+            >
+              <Text style={styles.offlineActionText}>
+                {settings.simulateOfflineMode ? 'Matikan' : 'Coba lagi'}
+              </Text>
+            </MorphPressable>
+          </View>
+        )}
+
         {/* Hero Dark-Blue Contextual Card (matches Page 6 PDF layout) */}
         <GradientSurface
           preset="cobalt_card"
@@ -218,8 +258,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </GradientSurface>
 
-        {/* Smooth inline transcript when speaking */}
-        {isPlayingHere && (
+        {/* Smooth inline transcript when speaking or showing audio notice */}
+        {(isPlayingHere || Boolean(activeVoiceTranscript)) && (
           <VoiceTranscriptBanner
             transcript={activeVoiceTranscript}
             language={settings.voiceLanguage}
@@ -484,6 +524,46 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.xs + 2,
     paddingBottom: 16,
     gap: 14,
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  offlineBannerSimulated: {
+    backgroundColor: '#FFEDD5',
+    borderColor: '#EA580C',
+  },
+  offlineBannerTextCol: {
+    flex: 1,
+    gap: 1,
+  },
+  offlineBannerTitle: {
+    ...Typography.labelMd,
+    fontSize: 13,
+    color: '#7C2D12',
+  },
+  offlineBannerSub: {
+    ...Typography.bodySm,
+    fontSize: 11.5,
+    color: '#9A3412',
+  },
+  offlineActionPill: {
+    backgroundColor: '#9A3412',
+    borderRadius: Radii.full,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  offlineActionText: {
+    ...Typography.labelSm,
+    fontSize: 11,
+    color: Palette.white,
   },
   heroCard: {
     width: '100%',
