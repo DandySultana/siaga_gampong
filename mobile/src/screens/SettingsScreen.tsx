@@ -1,5 +1,12 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,6 +69,115 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   const isPlayingTest = isSpeaking && speakingSource === 'test';
 
+  const [resultToast, setResultToast] = useState<{
+    message: string;
+    active: boolean;
+  } | null>(null);
+  const toastAnim = useRef(new Animated.Value(0)).current;
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showResultToast = (message: string, active: boolean) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setResultToast({ message, active });
+    toastAnim.setValue(0);
+    Animated.spring(toastAnim, {
+      toValue: 1,
+      tension: 120,
+      friction: 14,
+      useNativeDriver: true,
+    }).start();
+
+    toastTimerRef.current = setTimeout(() => {
+      Animated.timing(toastAnim, {
+        toValue: 0,
+        duration: 220,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) {
+          setResultToast(null);
+        }
+      });
+    }, 3500);
+  };
+
+  const handleChangeLanguage = (lang: VoiceLanguage) => {
+    setVoiceLanguage(lang);
+    const label = LANG_OPTIONS.find((item) => item.value === lang)?.label ?? lang;
+    showResultToast(`Bahasa suara ${label} telah diaktifkan.`, true);
+  };
+
+  const handleChangeFilter = (mode: AlertFilterMode) => {
+    setAlertFilterMode(mode);
+    if (mode === 'all') {
+      showResultToast(
+        'Semua info telah aktif, cek di halaman utama untuk informasinya.',
+        true
+      );
+    } else {
+      showResultToast(
+        'Yang penting telah aktif, cek di halaman utama untuk informasinya.',
+        true
+      );
+    }
+  };
+
+  const handleToggleHazard = (
+    key: 'earthquake' | 'ground_movement' | 'volcano',
+    label: string
+  ) => {
+    const nextEnabled = !settings.enabledHazards[key];
+    toggleHazard(key);
+    showResultToast(
+      nextEnabled
+        ? `Fitur ${label} telah diaktifkan.`
+        : `Fitur ${label} telah dimatikan.`,
+      nextEnabled
+    );
+  };
+
+  const handleToggleQuietHours = () => {
+    const nextEnabled = !settings.quietHoursEnabled;
+    toggleQuietHours();
+    showResultToast(
+      nextEnabled
+        ? 'Fitur Senyap 22.00–05.00 telah diaktifkan.'
+        : 'Fitur Senyap 22.00–05.00 telah dimatikan.',
+      nextEnabled
+    );
+  };
+
+  const handleToggleSiagaAwas = () => {
+    const nextEnabled = !settings.overrideQuietForSiagaAwas;
+    toggleOverrideQuietForSiagaAwas();
+    showResultToast(
+      nextEnabled
+        ? 'Fitur Siaga & Awas tetap bunyi telah diaktifkan.'
+        : 'Fitur Siaga & Awas tetap bunyi telah dimatikan.',
+      nextEnabled
+    );
+  };
+
+  const handleToggleSimulateOffline = () => {
+    const nextEnabled = !settings.simulateOfflineMode;
+    toggleSimulateOffline();
+    showResultToast(
+      nextEnabled
+        ? 'Fitur Simulasi mode offline telah diaktifkan, cek di halaman utama untuk informasinya.'
+        : 'Fitur Simulasi mode offline telah dimatikan.',
+      nextEnabled
+    );
+  };
+
   return (
     <GradientSurface preset="dark_navy_glow" style={styles.root}>
       {/* Top Bar */}
@@ -95,7 +211,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <MorphSegmentedControl
           options={LANG_OPTIONS}
           value={settings.voiceLanguage}
-          onChange={(lang) => setVoiceLanguage(lang)}
+          onChange={handleChangeLanguage}
           variant="dark"
         />
 
@@ -104,7 +220,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <MorphSegmentedControl
             options={FILTER_OPTIONS}
             value={settings.alertFilterMode}
-            onChange={(mode) => setAlertFilterMode(mode)}
+            onChange={handleChangeFilter}
             variant="dark"
           />
           <Text style={styles.filterCaption}>
@@ -138,32 +254,32 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             {
               label: 'Gempa bumi',
               value: settings.enabledHazards.earthquake,
-              onToggle: () => toggleHazard('earthquake'),
+              onToggle: () => handleToggleHazard('earthquake', 'Gempa bumi'),
             },
             {
               label: 'Longsor',
               value: settings.enabledHazards.ground_movement,
-              onToggle: () => toggleHazard('ground_movement'),
+              onToggle: () => handleToggleHazard('ground_movement', 'Longsor'),
             },
             {
               label: 'Gunung api',
               value: settings.enabledHazards.volcano,
-              onToggle: () => toggleHazard('volcano'),
+              onToggle: () => handleToggleHazard('volcano', 'Gunung api'),
             },
             {
               label: 'Senyap 22.00–05.00',
               value: settings.quietHoursEnabled,
-              onToggle: toggleQuietHours,
+              onToggle: handleToggleQuietHours,
             },
             {
               label: 'Siaga & Awas tetap bunyi',
               value: settings.overrideQuietForSiagaAwas,
-              onToggle: toggleOverrideQuietForSiagaAwas,
+              onToggle: handleToggleSiagaAwas,
             },
             {
               label: 'Simulasi mode offline',
               value: settings.simulateOfflineMode,
-              onToggle: toggleSimulateOffline,
+              onToggle: handleToggleSimulateOffline,
             },
           ].map((item, idx, arr) => (
             <View
@@ -247,6 +363,43 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </Text>
         </MorphPressable>
       </ScrollView>
+
+      {/* Live Action Result Toast */}
+      {resultToast ? (
+        <Animated.View
+          pointerEvents="none"
+          accessibilityLiveRegion="polite"
+          style={[
+            styles.toastWrapper,
+            {
+              bottom: Math.max(Spacing.lg, insets.bottom + 14),
+              opacity: toastAnim,
+              transform: [
+                {
+                  translateY: toastAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [20, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.toastCard,
+              resultToast.active ? styles.toastCardActive : styles.toastCardMuted,
+            ]}
+          >
+            <MaterialIcons
+              name={resultToast.active ? 'check-circle' : 'info-outline'}
+              size={20}
+              color={resultToast.active ? '#6EE7B7' : '#FDE68A'}
+            />
+            <Text style={styles.toastText}>{resultToast.message}</Text>
+          </View>
+        </Animated.View>
+      ) : null}
     </GradientSurface>
   );
 };
@@ -395,5 +548,40 @@ const styles = StyleSheet.create({
   },
   testPillTextActive: {
     color: Palette.white,
+  },
+  toastWrapper: {
+    position: 'absolute',
+    left: Spacing.pageMargin,
+    right: Spacing.pageMargin,
+    zIndex: 50,
+  },
+  toastCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: Radii.xl,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 13,
+    borderWidth: 1.2,
+    shadowColor: '#020617',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.42,
+    shadowRadius: 18,
+    elevation: 10,
+  },
+  toastCardActive: {
+    backgroundColor: '#0B246B',
+    borderColor: '#60A5FA',
+  },
+  toastCardMuted: {
+    backgroundColor: '#1E293B',
+    borderColor: 'rgba(253, 230, 138, 0.55)',
+  },
+  toastText: {
+    ...Typography.labelMd,
+    fontSize: 13.5,
+    color: Palette.white,
+    flex: 1,
+    lineHeight: 19,
   },
 });
