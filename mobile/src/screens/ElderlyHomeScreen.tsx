@@ -48,7 +48,7 @@ export const ElderlyHomeScreen: React.FC<ElderlyHomeScreenProps> = ({
           styles.content,
           {
             paddingTop: Math.max(Spacing.lg, insets.top + Spacing.md),
-            paddingBottom: Math.max(Spacing.md, insets.bottom + Spacing.sm),
+            paddingBottom: Math.max(Spacing.lg + 12, insets.bottom + Spacing.md + 8),
           },
         ]}
         showsVerticalScrollIndicator={false}

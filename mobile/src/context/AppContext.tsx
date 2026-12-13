@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { DISASTER_GUIDES } from '../data/guides';
+import { MOCK_MAGMA_SUMMARIES } from '../data/mockMagmaData';
 import { getRegionById } from '../data/regions';
 import {
   buildDetailVoiceScript,
@@ -9,6 +10,7 @@ import {
 import { fetchRegionSummary } from '../services/apiClient';
 import {
   DEFAULT_SETTINGS,
+  loadCachedSummary,
   loadSettings,
   saveSettings,
 } from '../services/storageService';
@@ -83,17 +85,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [speakingSource, setSpeakingSource] = useState<SpeakingSource>(null);
   const [activeVoiceTranscript, setActiveVoiceTranscript] = useState<string | null>(null);
 
+  const settingsRef = useRef<UserSettings>(DEFAULT_SETTINGS);
+  const requestSeqRef = useRef(0);
+
   const loadRegionData = useCallback(
     async (regionId: RegionId, simulateOffline: boolean) => {
+      const reqId = ++requestSeqRef.current;
       setIsLoadingData(true);
+
+      // Immediately switch visible/spoken summary to the chosen region's cached or baseline data
+      // so audio & cards never speak or display a previously selected region while network refreshes.
+      try {
+        const cached = await loadCachedSummary(regionId);
+        if (reqId !== requestSeqRef.current) return;
+        const instantBase = cached?.summary ?? MOCK_MAGMA_SUMMARIES[regionId];
+        setSummary((prev) =>
+          prev?.regionId === regionId
+            ? prev
+            : {
+                ...instantBase,
+                isOfflineCache: true,
+                isStaleCache: true,
+              }
+        );
+      } catch {
+        // Fallback handled below
+      }
+
       try {
         const nextSummary = await fetchRegionSummary(regionId, { simulateOffline });
+        if (reqId !== requestSeqRef.current) return;
         setSummary(nextSummary);
         await syncAndroidHomeWidget(nextSummary).catch(() => {});
       } catch {
-        // Keep last visible summary on unexpected failure
+        // Keep region-matched fallback on unexpected failure
       } finally {
-        setIsLoadingData(false);
+        if (reqId === requestSeqRef.current) {
+          setIsLoadingData(false);
+        }
       }
     },
     []
@@ -104,6 +133,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (async () => {
       const stored = await loadSettings();
       if (!mounted) return;
+      settingsRef.current = stored;
       setSettings(stored);
       setIsHydrated(true);
       const initialRegion: RegionId = stored.selectedRegionId ?? 'banda_aceh';
@@ -115,14 +145,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [loadRegionData]);
 
   const updateSettings = useCallback(async (updater: (prev: UserSettings) => UserSettings) => {
-    let nextValue: UserSettings | null = null;
-    setSettings((prev) => {
-      nextValue = updater(prev);
-      return nextValue;
-    });
-    if (nextValue) {
-      await saveSettings(nextValue);
-    }
+    const nextValue = updater(settingsRef.current);
+    settingsRef.current = nextValue;
+    setSettings(nextValue);
+    await saveSettings(nextValue);
   }, []);
 
   const setUserMode = useCallback(
@@ -146,17 +172,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const selectRegion = useCallback(
     async (regionId: RegionId, preserveLanguage = true) => {
       const regionInfo = getRegionById(regionId);
-      let nextOffline = false;
-      await updateSettings((prev) => {
-        nextOffline = prev.simulateOfflineMode;
-        return {
-          ...prev,
-          selectedRegionId: regionId,
-          voiceLanguage: preserveLanguage
-            ? prev.voiceLanguage
-            : regionInfo.defaultVoiceLanguage,
-        };
-      });
+      const nextOffline = settingsRef.current.simulateOfflineMode;
+      await updateSettings((prev) => ({
+        ...prev,
+        selectedRegionId: regionId,
+        voiceLanguage: preserveLanguage
+          ? prev.voiceLanguage
+          : regionInfo.defaultVoiceLanguage,
+      }));
       await loadRegionData(regionId, nextOffline);
     },
     [updateSettings, loadRegionData]
@@ -230,13 +253,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const toggleSimulateOffline = useCallback(async () => {
-    let nextOffline = false;
-    let regionId: RegionId = 'banda_aceh';
-    await updateSettings((prev) => {
-      nextOffline = !prev.simulateOfflineMode;
-      regionId = prev.selectedRegionId ?? 'banda_aceh';
-      return { ...prev, simulateOfflineMode: nextOffline };
-    });
+    const nextOffline = !settingsRef.current.simulateOfflineMode;
+    const regionId: RegionId = settingsRef.current.selectedRegionId ?? 'banda_aceh';
+    await updateSettings((prev) => ({ ...prev, simulateOfflineMode: nextOffline }));
     await loadRegionData(regionId, nextOffline);
   }, [updateSettings, loadRegionData]);
 
@@ -351,8 +370,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const playSummaryAudio = useCallback(
     async (source: 'home' | 'widget' = 'home') => {
-      if (!summary) return;
-      const script = buildSummaryVoiceScript(summary, settings.voiceLanguage);
+      const activeRegionId: RegionId =
+        settingsRef.current.selectedRegionId ?? 'banda_aceh';
+      let activeSummary = summary;
+      if (!activeSummary || activeSummary.regionId !== activeRegionId) {
+        const cached = await loadCachedSummary(activeRegionId);
+        const fallbackBase = cached?.summary ?? MOCK_MAGMA_SUMMARIES[activeRegionId];
+        activeSummary = {
+          ...fallbackBase,
+          isOfflineCache: true,
+          isStaleCache: true,
+        };
+        setSummary(activeSummary);
+      }
+      const script = buildSummaryVoiceScript(activeSummary, settings.voiceLanguage);
       await playScript(source, script);
     },
     [summary, settings.voiceLanguage, playScript]
@@ -360,8 +391,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const playDetailAudio = useCallback(
     async (hazard: HazardCardData) => {
-      if (!summary) return;
-      const script = buildDetailVoiceScript(summary.regionName, hazard, settings.voiceLanguage);
+      const activeRegionId: RegionId =
+        settingsRef.current.selectedRegionId ?? 'banda_aceh';
+      const regionName =
+        summary && summary.regionId === activeRegionId
+          ? summary.regionName
+          : getRegionById(activeRegionId).name;
+      const script = buildDetailVoiceScript(regionName, hazard, settings.voiceLanguage);
       await playScript('detail', script);
     },
     [summary, settings.voiceLanguage, playScript]
