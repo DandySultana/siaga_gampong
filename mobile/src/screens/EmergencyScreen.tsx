@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientSurface } from '../components/GradientSurface';
 import {
@@ -13,6 +13,7 @@ import { getRegionById } from '../data/regions';
 import {
   callEmergencyNumber,
   sendFamilySms,
+  sendFamilyWhatsApp,
 } from '../services/communicationService';
 import { Palette, Radii, Shadows, Spacing, Typography } from '../theme/tokens';
 
@@ -48,6 +49,21 @@ export const EmergencyScreen: React.FC<EmergencyScreenProps> = ({
     );
     triggerLayoutMorph();
     setStatusFeedback(res.statusText);
+    if (res.needsContacts) {
+      onOpenFamily();
+    }
+  };
+
+  const handleSendSafeWhatsApp = async () => {
+    const res = await sendFamilyWhatsApp(
+      settings.familyContacts,
+      settings.safeMessage || 'Saya aman. Jangan khawatir.'
+    );
+    triggerLayoutMorph();
+    setStatusFeedback(res.statusText);
+    if (res.needsContacts) {
+      onOpenFamily();
+    }
   };
 
   const handleCall112 = async () => {
@@ -122,7 +138,16 @@ export const EmergencyScreen: React.FC<EmergencyScreenProps> = ({
             </MorphPressable>
           </MorphPulseGlow>
 
-          <Text style={styles.safeCaption}>Kirim SMS ke keluarga</Text>
+          <Text style={styles.safeCaption}>Ketuk untuk kirim SMS ke keluarga (tanpa internet)</Text>
+
+          <MorphPressable
+            onPress={handleSendSafeWhatsApp}
+            style={styles.waPillBtn}
+            accessibilityRole="button"
+          >
+            <MaterialCommunityIcons name="whatsapp" size={20} color="#052E16" />
+            <Text style={styles.waPillText}>Kirim "Saya aman" via WhatsApp</Text>
+          </MorphPressable>
 
           <MorphPressable onPress={onOpenFamily} style={styles.editContactsLink}>
             <Text style={styles.editContactsText}>
@@ -291,6 +316,21 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: Radii.full,
     backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  waPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#86EFAC',
+    borderRadius: Radii.full,
+    paddingHorizontal: 18,
+    minHeight: 46,
+    marginTop: 4,
+  },
+  waPillText: {
+    ...Typography.labelMd,
+    color: '#052E16',
   },
   editContactsText: {
     ...Typography.labelSm,

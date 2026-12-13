@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientSurface } from '../components/GradientSurface';
 import { MorphPressable, triggerLayoutMorph } from '../components/MorphPrimitives';
@@ -9,6 +9,7 @@ import { getRegionById } from '../data/regions';
 import {
   callEmergencyNumber,
   sendFamilySms,
+  sendFamilyWhatsApp,
 } from '../services/communicationService';
 import { Palette, Radii, Spacing, Typography } from '../theme/tokens';
 
@@ -43,7 +44,22 @@ export const ElderlyEmergencyScreen: React.FC<ElderlyEmergencyScreenProps> = ({
       settings.safeMessage || 'Saya aman. Jangan khawatir.'
     );
     triggerLayoutMorph();
-    setStatusMessage(res.ok ? 'Pesan terkirim ke keluarga' : res.statusText);
+    setStatusMessage(res.ok ? 'SMS "Saya aman" dibuka untuk keluarga' : res.statusText);
+    if (res.needsContacts && onOpenFamily) {
+      onOpenFamily();
+    }
+  };
+
+  const handleSafeWhatsApp = async () => {
+    const res = await sendFamilyWhatsApp(
+      settings.familyContacts,
+      settings.safeMessage || 'Saya aman. Jangan khawatir.'
+    );
+    triggerLayoutMorph();
+    setStatusMessage(res.statusText);
+    if (res.needsContacts && onOpenFamily) {
+      onOpenFamily();
+    }
   };
 
   const handleHelp = async () => {
@@ -53,8 +69,11 @@ export const ElderlyEmergencyScreen: React.FC<ElderlyEmergencyScreenProps> = ({
     );
     triggerLayoutMorph();
     setStatusMessage(
-      res.ok ? 'Pesan minta tolong terkirim ke keluarga' : res.statusText
+      res.ok ? 'SMS minta tolong dibuka untuk keluarga' : res.statusText
     );
+    if (res.needsContacts && onOpenFamily) {
+      onOpenFamily();
+    }
   };
 
   const handleCall112 = async () => {
@@ -130,6 +149,20 @@ export const ElderlyEmergencyScreen: React.FC<ElderlyEmergencyScreenProps> = ({
           </MorphPressable>
 
           <MorphPressable
+            onPress={handleSafeWhatsApp}
+            scaleTo={0.96}
+            style={styles.waBtn}
+            accessibilityRole="button"
+          >
+            <MaterialCommunityIcons
+              name="whatsapp"
+              size={30}
+              color={Palette.elderlySafeText}
+            />
+            <Text style={styles.waText}>Kirim WhatsApp</Text>
+          </MorphPressable>
+
+          <MorphPressable
             onPress={handleCall112}
             scaleTo={0.96}
             style={styles.callCard}
@@ -202,6 +235,21 @@ const styles = StyleSheet.create({
   },
   safeText: {
     ...Typography.elderlyButton,
+    color: Palette.elderlySafeText,
+  },
+  waBtn: {
+    width: '100%',
+    minHeight: 74,
+    borderRadius: Radii.xl,
+    backgroundColor: '#BBF7D0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm + 2,
+  },
+  waText: {
+    ...Typography.elderlyButton,
+    fontSize: 23,
     color: Palette.elderlySafeText,
   },
   helpCard: {

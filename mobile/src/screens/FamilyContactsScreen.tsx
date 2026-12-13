@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientSurface } from '../components/GradientSurface';
 import { MorphPressable, triggerLayoutMorph } from '../components/MorphPrimitives';
 import { useApp } from '../context/AppContext';
+import {
+  normalizePhoneForWhatsApp,
+  sendFamilyWhatsApp,
+} from '../services/communicationService';
 import { Palette, Radii, Shadows, Spacing, Typography } from '../theme/tokens';
 
 interface FamilyContactsScreenProps {
@@ -22,12 +26,21 @@ export const FamilyContactsScreen: React.FC<FamilyContactsScreenProps> = ({
   const insets = useSafeAreaInsets();
   const { settings, addFamilyContact, removeFamilyContact, setSafeMessage } = useApp();
 
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(settings.familyContacts.length === 0);
   const [nameDraft, setNameDraft] = useState('');
   const [phoneDraft, setPhoneDraft] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleAdd = async () => {
-    if (!nameDraft.trim() || !phoneDraft.trim()) return;
+    if (!nameDraft.trim()) {
+      setFormError('Isi nama anggota keluarga terlebih dahulu.');
+      return;
+    }
+    if (!normalizePhoneForWhatsApp(phoneDraft)) {
+      setFormError('Masukkan nomor HP asli yang valid (minimal 9 digit, mis. 0812xxxxxxxx).');
+      return;
+    }
+    setFormError(null);
     triggerLayoutMorph();
     await addFamilyContact(nameDraft, phoneDraft);
     setNameDraft('');
@@ -84,6 +97,19 @@ export const FamilyContactsScreen: React.FC<FamilyContactsScreenProps> = ({
                 <Text style={styles.contactPhone}>{contact.phone}</Text>
               </View>
               <MorphPressable
+                onPress={() =>
+                  sendFamilyWhatsApp(
+                    [contact],
+                    settings.safeMessage || 'Saya aman. Jangan khawatir.'
+                  )
+                }
+                style={styles.waQuickBtn}
+                accessibilityRole="button"
+                accessibilityLabel={`Kirim WhatsApp ke ${contact.name}`}
+              >
+                <MaterialCommunityIcons name="whatsapp" size={20} color="#15803D" />
+              </MorphPressable>
+              <MorphPressable
                 onPress={() => handleRemove(contact.id)}
                 style={styles.deleteBtn}
                 accessibilityRole="button"
@@ -128,12 +154,19 @@ export const FamilyContactsScreen: React.FC<FamilyContactsScreenProps> = ({
             />
             <TextInput
               value={phoneDraft}
-              onChangeText={setPhoneDraft}
-              placeholder="Nomor HP (mis. 0812-3456-7890)"
+              onChangeText={(t) => {
+                setPhoneDraft(t);
+                if (formError) setFormError(null);
+              }}
+              placeholder="Nomor HP asli (mis. 0812xxxxxxxx)"
               placeholderTextColor={Palette.inkMuted}
               keyboardType="phone-pad"
               style={styles.formInput}
             />
+            {formError ? <Text style={styles.formErrorText}>{formError}</Text> : null}
+            <Text style={styles.privacyHint}>
+              Nomor hanya tersimpan di HP ini untuk kirim SMS & WhatsApp cepat.
+            </Text>
             <View style={styles.formActions}>
               <MorphPressable
                 onPress={() => {
@@ -163,7 +196,7 @@ export const FamilyContactsScreen: React.FC<FamilyContactsScreenProps> = ({
             style={styles.msgInput}
           />
           <Text style={styles.msgHint}>
-            Otomatis tersimpan untuk dikirim lewat SMS tanpa internet.
+            Otomatis tersimpan di perangkat untuk dikirim lewat SMS (tanpa internet) atau WhatsApp.
           </Text>
         </GradientSurface>
       </ScrollView>
@@ -252,6 +285,23 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  waQuickBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#DCFCE7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  formErrorText: {
+    ...Typography.bodySm,
+    color: '#B91C1C',
+  },
+  privacyHint: {
+    ...Typography.bodySm,
+    fontSize: 12,
+    color: Palette.inkSecondary,
   },
   emptyCard: {
     backgroundColor: Palette.white,

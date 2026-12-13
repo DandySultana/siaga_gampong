@@ -23,10 +23,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   backgroundAlertEnabled: false,
   widgetPinnedHint: false,
   simulateOfflineMode: false,
-  familyContacts: [
-    { id: 'contact_ibu', name: 'Ibu', phone: '0812-3456-7890' },
-    { id: 'contact_rasyid', name: 'Bang Rasyid', phone: '0813-9876-5432' },
-  ],
+  familyContacts: [],
   safeMessage: 'Saya aman. Jangan khawatir.',
   assemblyPoints: {},
   bagChecklist: {
@@ -59,7 +56,11 @@ export async function loadSettings(): Promise<UserSettings> {
         ...(parsed.assemblyPoints ?? {}),
       },
       familyContacts: Array.isArray(parsed.familyContacts)
-        ? parsed.familyContacts
+        ? parsed.familyContacts.filter(
+            (c) =>
+              !(c.id === 'contact_ibu' && c.phone === '0812-3456-7890') &&
+              !(c.id === 'contact_rasyid' && c.phone === '0813-9876-5432')
+          )
         : DEFAULT_SETTINGS.familyContacts,
     };
   } catch {

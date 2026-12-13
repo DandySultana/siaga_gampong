@@ -3,53 +3,133 @@ import * as Notifications from 'expo-notifications';
 import { FamilyContact } from '../types/geohazard';
 
 /**
+ * Normalizes an Indonesian/international phone number to E.164 digits-only format for WhatsApp.
+ * Examples:
+ * - "0812-3456-7890" -> "6281234567890"
+ * - "+62 812 3456 7890" -> "6281234567890"
+ * - "6281234567890" -> "6281234567890"
+ */
+export function normalizePhoneForWhatsApp(rawPhone: string): string | null {
+  const digits = rawPhone.replace(/[^0-9]/g, '');
+  if (digits.length < 9) return null;
+  if (digits.startsWith('0')) {
+    return `62${digits.slice(1)}`;
+  }
+  if (digits.startsWith('62')) {
+    return digits;
+  }
+  if (digits.startsWith('8')) {
+    return `62${digits}`;
+  }
+  return digits;
+}
+
+/**
  * Opens the native SMS composer pre-filled with family phone numbers and message.
+ * Uses `smsto:` on Android so Android directly launches the SMS app (not WhatsApp).
  * Works offline over cellular SMS — critical when internet/data fails during emergencies.
  */
 export async function sendFamilySms(
   contacts: FamilyContact[],
   bodyText: string
-): Promise<{ ok: boolean; statusText: string }> {
+): Promise<{ ok: boolean; needsContacts?: boolean; statusText: string }> {
   const phones = contacts
     .map((c) => c.phone.replace(/[^0-9+]/g, ''))
-    .filter((p) => p.length > 0);
+    .filter((p) => p.replace(/[^0-9]/g, '').length >= 9);
 
   if (phones.length === 0) {
     return {
       ok: false,
-      statusText: 'Belum ada kontak keluarga. Tambahkan nomor di menu Keluarga terlebih dahulu.',
+      needsContacts: true,
+      statusText: 'Belum ada kontak keluarga. Tambahkan nomor HP asli keluarga terlebih dahulu.',
     };
   }
 
-  const recipientStr = phones.join(',');
+  const recipientStr = Platform.OS === 'android' ? phones.join(';') : phones.join(',');
   const separator = Platform.OS === 'ios' ? '&' : '?';
-  const smsUrl = `sms:${recipientStr}${separator}body=${encodeURIComponent(bodyText)}`;
+  const primarySmsUrl =
+    Platform.OS === 'android'
+      ? `smsto:${recipientStr}?body=${encodeURIComponent(bodyText)}`
+      : `sms:${recipientStr}${separator}body=${encodeURIComponent(bodyText)}`;
+  const fallbackSmsUrl = `sms:${phones[0]}?body=${encodeURIComponent(bodyText)}`;
 
   if (Platform.OS === 'web') {
     return {
       ok: true,
-      statusText: `Pesan siap dikirim ke ${contacts.map((c) => c.name).join(' & ')}: "${bodyText}"`,
+      statusText: `Pesan SMS siap dikirim ke ${contacts.map((c) => c.name).join(' & ')}: "${bodyText}"`,
     };
   }
 
   try {
-    const supported = await Linking.canOpenURL(smsUrl);
-    if (supported) {
-      await Linking.openURL(smsUrl);
-      return {
-        ok: true,
-        statusText: `Pesan terkirim ke keluarga (${contacts.map((c) => c.name).join(', ')})`,
-      };
-    }
+    await Linking.openURL(primarySmsUrl);
     return {
-      ok: false,
-      statusText: 'Aplikasi SMS tidak tersedia di perangkat ini.',
+      ok: true,
+      statusText: `Membuka SMS ke keluarga (${contacts.map((c) => c.name).join(', ')})`,
     };
   } catch {
+    try {
+      await Linking.openURL(fallbackSmsUrl);
+      return {
+        ok: true,
+        statusText: `Membuka SMS ke ${contacts[0].name}`,
+      };
+    } catch {
+      return {
+        ok: false,
+        statusText: 'Gagal membuka aplikasi SMS di perangkat ini.',
+      };
+    }
+  }
+}
+
+/**
+ * Opens WhatsApp chat directly to the primary (or specified) family contact with pre-filled message.
+ * Automatically converts Indonesian numbers ("08...") to international "628..." format required by WhatsApp.
+ */
+export async function sendFamilyWhatsApp(
+  contacts: FamilyContact[],
+  bodyText: string
+): Promise<{ ok: boolean; needsContacts?: boolean; statusText: string }> {
+  const target = contacts.find((c) => normalizePhoneForWhatsApp(c.phone) !== null);
+  if (!target) {
     return {
       ok: false,
-      statusText: 'Gagal membuka aplikasi SMS perangkat.',
+      needsContacts: true,
+      statusText:
+        'Belum ada nomor HP valid di Keluarga. Tambahkan nomor WhatsApp asli keluarga terlebih dahulu.',
     };
+  }
+
+  const waDigits = normalizePhoneForWhatsApp(target.phone)!;
+  const waWebUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(bodyText)}`;
+  const waAppUrl = `whatsapp://send?phone=${waDigits}&text=${encodeURIComponent(bodyText)}`;
+
+  if (Platform.OS === 'web') {
+    return {
+      ok: true,
+      statusText: `WhatsApp siap dikirim ke ${target.name} (+${waDigits}): "${bodyText}"`,
+    };
+  }
+
+  try {
+    await Linking.openURL(waAppUrl);
+    return {
+      ok: true,
+      statusText: `Membuka WhatsApp ke ${target.name}`,
+    };
+  } catch {
+    try {
+      await Linking.openURL(waWebUrl);
+      return {
+        ok: true,
+        statusText: `Membuka WhatsApp ke ${target.name}`,
+      };
+    } catch {
+      return {
+        ok: false,
+        statusText: 'WhatsApp tidak tersedia di HP ini. Gunakan tombol SMS.',
+      };
+    }
   }
 }
 
