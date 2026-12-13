@@ -1,0 +1,91 @@
+# Hasil Pemindaian Kerentanan Dependensi
+
+## Backend
+
+Perintah:
+
+```bash
+cd backend
+npm audit
+```
+
+Tanggal pemindaian: 13 Desember 2026
+
+Hasil:
+
+```
+found 0 vulnerabilities
+```
+
+Verifikasi produksi (`npm audit --omit=dev`):
+
+```
+found 0 vulnerabilities
+```
+
+Ringkasan temuan dan tindak lanjut:
+
+| Paket | Tingkat | Status |
+|---|---|---|
+| (Tidak ada kerentanan ditemukan) | - | Seluruh dependensi backend bersih (0 critical, 0 high, 0 moderate, 0 low). Sebelumnya temuan pada `zod < 4.6.6` dan `firebase-admin < 14.4` telah diperbaiki dengan pembaruan ke `zod@4.6.7` dan `firebase-admin@14.6.0`. |
+
+## Aplikasi
+
+Perintah:
+
+```bash
+cd mobile
+npm audit
+```
+
+Tanggal pemindaian: 13 Desember 2026
+
+Hasil:
+
+```
+# npm audit report
+
+css-what  2.0.0 - 8.0.0
+Severity: moderate
+css-what accepts and re-emits raw CSS structural delimiters in selectors (scope-escape / CSS injection in consumers) - https://github.com/advisories/GHSA-4x64-245j-54h4
+css-what: Deeply nested selectors overflow the parser call stack - https://github.com/advisories/GHSA-2xp8-p559-r942
+css-what: Serializing deeply nested selector ASTs exhausts the call stack - https://github.com/advisories/GHSA-9j36-46c5-8qff
+fix available via `npm audit fix --force`
+Will install react-native-svg@10.0.0, which is a breaking change
+node_modules/css-what
+  css-select  2.1.0 - 6.0.0
+  Depends on vulnerable versions of css-what
+  node_modules/css-select
+    react-native-svg  >=10.1.0
+    Depends on vulnerable versions of css-select
+    node_modules/react-native-svg
+
+minimatch  7.0.0 - 11.0.7
+Severity: moderate
+minimatch has potential denial of service via globparts amplification - https://github.com/advisories/GHSA-g3hv-75wg-m249
+minimatch: minimatch.escape() output matches more or less than the literal input - https://github.com/advisories/GHSA-c859-jr93-m5j4
+fix available via `npm audit fix --force`
+Will install expo@52.0.49, which is a breaking change
+node_modules/minimatch
+  @expo/fingerprint  >=0.11.12-canary-20250303-4dba60e
+  Depends on vulnerable versions of minimatch
+  node_modules/@expo/fingerprint
+    expo  >=53.0.0-canary-20241211-61c49bd
+    Depends on vulnerable versions of @expo/fingerprint
+    node_modules/expo
+      react-native-android-widget  >=0.17.3
+      Depends on vulnerable versions of expo
+      node_modules/react-native-android-widget
+
+7 moderate severity vulnerabilities
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+```
+
+Ringkasan temuan dan tindak lanjut:
+
+| Paket | Tingkat | Status |
+|---|---|---|
+| `css-what` (via `css-select` -> `react-native-svg`) | Moderate (0 Critical, 0 High) | Tidak berdampak pada runtime aplikasi: kerentanan hanya terjadi saat mem-parsing string SVG/CSS eksternal tidak tepercaya (`SvgCss` / `SvgFromUri`). Siaga Gampong hanya merender elemen JSX SVG statis lokal (gradien dan ilustrasi internal) tanpa pernah mem-parsing input CSS/SVG dari jaringan atau pengguna. Pembaruan paksa (`--force`) akan menurunkan `react-native-svg` ke versi 10.0.0 yang tidak kompatibel dengan React Native 0.88. |
+| `minimatch` (via `@expo/fingerprint` -> `expo`) | Moderate (0 Critical, 0 High) | Tidak berdampak pada runtime aplikasi: `@expo/fingerprint` adalah utilitas *build-time* CLI Expo pada komputer pengembang untuk menghitung fingerprint proyek saat `expo prebuild`, tidak pernah berjalan di perangkat pengguna maupun menerima input eksternal tidak tepercaya. |

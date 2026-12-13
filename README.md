@@ -2,131 +2,210 @@
 
 **MAGMA API Hackathon 2026 — Pusat Vulkanologi dan Mitigasi Bencana Geologi (PVMBG), Badan Geologi, Kementerian ESDM**
 
-> **Disclaimer:** Aplikasi *Siaga Gampong* meneruskan data resmi dari **MAGMA Indonesia, PVMBG** secara apa adanya tanpa penafsiran tambahan. **Aplikasi ini bukan kanal peringatan resmi PVMBG.**
+> **Disclaimer:** Aplikasi *Siaga Gampong* meneruskan informasi kebencanaan geologi dari **MAGMA Indonesia, PVMBG** secara apa adanya tanpa penafsiran tambahan. **Aplikasi ini bukan kanal peringatan resmi PVMBG.**
 
 ---
 
-## 1. Permasalahan yang Diselesaikan
-Banyak warga tidak sempat atau tidak terbiasa membuka aplikasi maupun portal kebencanaan secara rutin, padahal tiap kabupaten/kota memiliki karakter risiko geologi yang sangat berbeda:
-- **Wilayah pesisir (Kota Banda Aceh & Aceh Besar):** risiko utama gempa bumi dan potensi tsunami pesisir (serta gunung api Seulawah Agam di Aceh Besar).
-- **Dataran tinggi Gayo (Aceh Tengah & Bener Meriah):** risiko gerakan tanah (longsor) berulang saat musim hujan serta gunung api aktif (Gunung Burni Telong).
+## Link Video Demo & Aplikasi
 
-Selain itu, sebagian wilayah pedesaan dan dataran tinggi sering mengalami sinyal internet yang lemah serta perbedaan bahasa keseharian (Bahasa Aceh dan Bahasa Gayo).
+- **Video Demo Pengguna:** `[Tambahkan tautan video demo di sini — YouTube / Google Drive]`
+- **Aplikasi / APK Android:** `[Tambahkan tautan unduh APK / Expo / Live Demo di sini]`
+- **Repositori GitHub:** https://github.com/DandySultana/siaga_gampong
 
-## 2. Solusi & Fitur Utama
-*Siaga Gampong* adalah aplikasi kesiapsiagaan bencana geologi berbasis daerah, dimulai dari **Provinsi Aceh** dengan **arsitektur modular per provinsi & kabupaten/kota** agar mudah diperluas ke provinsi lain di Indonesia dan dipelihara oleh PVMBG:
+---
 
-1. **Filter Bencana Relevan per Kabupaten/Kota:** Pengguna cukup memilih kabupaten/kota (atau tekan *"Gunakan lokasi saya"* berbasis GPS + MAGMA Geospatial API). Beranda hanya menampilkan informasi bencana geologi yang relevan untuk wilayah tersebut.
-2. **Notifikasi Suara Berbahasa Lokal + Panduan Tindakan Singkat:** Mendukung suara **Bahasa Indonesia, Bahasa Aceh, dan Bahasa Gayo** secara deterministik (bukan AI generatif) yang langsung membacakan sumber resmi, waktu pembaruan, informasi utama, dan panduan tindakan singkat baku PVMBG/BPBD sehingga warga memahami situasi **tanpa harus membuka aplikasi**.
-3. **Widget Layar Utama Android (`SiagaGampongWidget`):** Widget native Android (`react-native-android-widget`) menampilkan daerah pilihan, maskot indikator kondisi yang mencerminkan data resmi, informasi terakhir, waktu pembaruan, **tombol cepat putar suara langsung dari Home Screen**, serta baris atribusi resmi MAGMA.
-4. **Mode Offline (Cache Lokal dengan Penanda Jelas):** Data terakhir dari MAGMA tersimpan di penyimpanan perangkat (`AsyncStorage`) sehingga tetap dapat dibuka saat sinyal lemah/internet mati, disertai label eksplisit **`Data offline`** dan waktu pembaruan terakhir.
-5. **Data Hujan Pelengkap Open-Meteo (Terpisah Jelas):** Menampilkan kondisi hujan dan suhu setempat dari Open-Meteo (CC-BY 4.0) dengan label terpisah (`Cuaca pelengkap: Open-Meteo (bukan status MAGMA)`) tanpa mencampur atau menafsir ulang data MAGMA.
-6. **Mode Ganda (Reguler/Dewasa & Lansia 60+):** Alur onboarding bercabang sejak awal — **Mode Reguler (<60 tahun)** dengan beranda ringkas, panduan Gempa/Longsor/Gunung api, Darurat (SMS *"Saya aman"*, 112, BPBD daerah, titik kumpul offline), Kontak Keluarga, Tas Siaga + Riwayat info; serta **Mode Lansia (60+ tahun)** kontras tinggi dengan 3 tombol raksasa (*Dengar*, *Darurat*, *Panduan*) yang bisa dialihkan kapan saja via Pengaturan (*Mode mudah*).
-7. **Jam Senyap (`22.00 – 05.00 WIB`) + Pengecualian Siaga & Awas:** Pengguna dapat mengatur jenis bencana, filter (*Yang penting* / *Semua info*), bahasa suara, volume, jam senyap, dan menjaga status **Siaga & Awas tetap berbunyi**.
+## 1. Ringkasan Masalah & Solusi
+
+Banyak warga tidak sempat atau tidak terbiasa membuka portal kebencanaan secara rutin, padahal setiap daerah di Aceh memiliki karakter risiko geologi yang berbeda:
+- **Wilayah pesisir (Kota Banda Aceh & Aceh Besar):** risiko gempa bumi dan tsunami pesisir, serta pemantauan gunung api **Seulawah Agam**.
+- **Dataran tinggi Gayo (Aceh Tengah & Bener Meriah):** risiko gerakan tanah (longsor) berulang saat musim hujan serta gunung api **Bur Ni Telong**.
+
+**Siaga Gampong** menghadirkan aplikasi kesiapsiagaan bencana geologi berbasis daerah dengan **dua mode tampilan ramah usia** (**Mode Reguler <60 tahun** dan **Mode Mudah / Lansia 60+ tahun**):
+1. **Filter Bencana Relevan per Kabupaten/Kota:** Cukup pilih kabupaten/kota (ketik atau deteksi otomatis lewat GPS + MAGMA Geospatial API) agar warga hanya menerima info yang relevan dengan wilayahnya.
+2. **Notifikasi Suara Bahasa Lokal + Panduan Singkat:** Mendukung suara deterministik **Bahasa Indonesia, Bahasa Aceh, dan Bahasa Gayo** (tanpa AI generatif) lengkap dengan sumber resmi, waktu pembaruan, informasi utama, dan panduan tindakan singkat PVMBG/BPBD.
+3. **Widget Layar Utama Android (`SiagaGampongWidget`):** Menampilkan status terakhir MAGMA langsung di layar utama HP beserta tombol putar suara cepat dan atribusi wajib.
+4. **Siap Offline & Sinyal Lemah:** Data terakhir MAGMA, kontak keluarga, isi pesan SMS darurat, daftar tas siaga, dan titik kumpul gampong tersimpan di perangkat sehingga tetap dapat diakses saat internet mati (dengan penanda eksplisit `Data tersimpan (offline)` dan waktu pembaruan terakhir).
+5. **Cuaca Pelengkap Open-Meteo:** Menampilkan kondisi hujan dan suhu setempat dari Open-Meteo (CC BY 4.0) secara terpisah dari status resmi MAGMA Indonesia, PVMBG.
+6. **Arsitektur Modular per Provinsi/Kabupaten:** Memulai dari Provinsi Aceh (`province_id=11`) dan mudah diperluas ke provinsi lain di Indonesia serta dipelihara oleh PVMBG.
+
+---
+
+## 2. Tata Cara Penggunaan Aplikasi
+
+### A. Pengaturan Awal (Saat Pertama Kali Membuka Aplikasi)
+1. **Layar Selamat Datang (*Welcome*):** Tekan tombol **Mulai**.
+2. **Pilih Pengguna (*Siapa yang memakai?*):**
+   - Pilih **Anak muda / dewasa (Di bawah 60 tahun)** untuk masuk ke **Mode Reguler** (fitur lengkap).
+   - Pilih **Lansia (60 tahun ke atas)** untuk masuk ke **Mode Mudah / Lansia** (tombol raksasa, teks ekstra besar, kontras tinggi).
+   - *Catatan:* Mode tampilan dapat diganti kapan saja melalui menu **Pengaturan**.
+
+### B. Alur Mode Reguler (Anak Muda / Dewasa)
+1. **Pilih Daerah (*Anda di daerah mana?*):**
+   - Ketik nama kabupaten/kota di kolom pencarian (contoh: *Banda Aceh*, *Aceh Besar*, *Aceh Tengah*, *Bener Meriah*) atau tekan **Gunakan lokasi saya** untuk deteksi otomatis berbasis GPS dan poligon KRB PVMBG.
+   - Tekan **Lanjut**.
+2. **Pilih Bahasa Suara:**
+   - Pilih bahasa pengumuman suara: **Indonesia**, **Aceh**, atau **Gayo**.
+   - Tekan **Dengar contoh** untuk langsung mencoba suara, lalu tekan **Lanjut**.
+3. **Pastikan Peringatan Bunyi:**
+   - Tekan **Aktifkan** pada *Izinkan notifikasi*, *Izinkan jalan di latar*, dan *Pasang widget* agar info baru tetap terdengar meski aplikasi tidak dibuka.
+   - Tekan **Bunyikan contoh** untuk menguji suara & notifikasi, lalu tekan **Selesai** untuk masuk ke Dashboard.
+4. **Menggunakan Dashboard Utama:**
+   - **Kartu Utama (Biru Kobalt):** Menampilkan pengingat kesiapsiagaan sesuai karakter daerah. Tekan tombol **Putar (`▶`)** di pojok kanan bawah kartu untuk langsung mendengarkan ringkasan info MAGMA terkini dalam bahasa pilihan Anda (tekan lagi untuk menghentikan).
+   - **Kartu Bencana Relevan (2 Kolom):** Menampilkan ringkasan status **Gempa / Gerakan tanah** dan status gunung api terdekat (**Seulawah Agam** / **Bur Ni Telong**). Ketuk salah satu kartu untuk membuka **Detail Informasi** lengkap beserta metadata resmi PVMBG, langkah yang perlu dilakukan, peta wilayah OpenStreetMap, dan tombol **Dengarkan detail**.
+   - **Bilah Cuaca Open-Meteo:** Menampilkan cuaca dan suhu terkini setempat (data pelengkap terpisah dari MAGMA).
+   - **Ganti Daerah:** Ketuk ikon pin lokasi di kiri atas atau nama daerah di bagian atas Dashboard.
+   - **Tarik ke bawah (*Pull-to-Refresh*):** Memperbarui data langsung dari backend MAGMA.
+5. **Menu Panduan (Navigasi Bawah Kiri — *Panduan*):**
+   - Pilih tab **Gempa**, **Longsor**, atau **Gunung api** untuk membaca 3 langkah kesiapsiagaan ringkas.
+   - Tekan **Dengar (Bahasa Indonesia/Aceh/Gayo)** untuk mendengarkan panduan secara lisan.
+6. **Menu Darurat (Tombol Merah *Darurat* di Dashboard):**
+   - **Saya aman:** Ketuk lingkaran putih besar untuk langsung membuka SMS siap kirim ke seluruh kontak keluarga (bekerja lewat jaringan seluler meski tanpa internet).
+   - **Panggil darurat 112:** Menghubungi nomor darurat nasional `112`.
+   - **BPBD daerah:** Menghubungi nomor BPBD kabupaten/kota terpilih secara langsung.
+   - **Titik kumpul:** Menampilkan titik kumpul evakuasi gampong yang tersimpan offline. Tekan **Ubah** untuk mencatat titik kumpul gampong Anda sendiri.
+   - **Atur Keluarga:** Ketuk ikon grup di kanan atas atau tautan *Atur Keluarga* untuk menambah/menghapus nomor HP keluarga serta mengubah teks **ISI PESAN** SMS (bawaan: *"Saya aman. Jangan khawatir."*).
+7. **Menu Tas Siaga & Riwayat Info (Tombol Putih *Tas siaga* di Dashboard):**
+   - Centang 5 perlengkapan darurat (*Air & makanan*, *Obat-obatan*, *Senter & baterai*, *Dokumen penting*, *Pakaian & selimut*) dan pantau progres kesiapan (`X dari 5 siap`).
+   - Lihat bagian **Riwayat info** di bawahnya dan ketuk baris mana pun untuk membuka detail informasinya.
+8. **Menu Pengaturan (Ikon Pengaturan di Kanan Atas Dashboard):**
+   - Atur **Volume** suara (0–100%).
+   - Aktifkan/nonaktifkan jenis bahaya (**Gempa bumi**, **Longsor**, **Gunung api**), **Senyap 22.00–05.00**, **Siaga & Awas tetap bunyi**, serta **Simulasi mode offline** (untuk menguji tampilan data tersimpan tanpa internet).
+   - Gunakan 3 pintasan cepat: **Cek notifikasi**, **Keluarga**, dan **Mode mudah** (beralih instan ke tampilan Lansia 60+).
+   - Tekan **Uji suara** untuk memeriksa kejernihan suara perangkat.
+9. **Menu Widget & Notifikasi (Navigasi Bawah Kanan — *Widget*):**
+   - Lihat pratinjau **Widget Layar Utama**, tekan **Pasang widget** untuk menyematkannya ke Home Screen Android (atau tahan layar utama HP Android → *Widget* → pilih **Siaga Gampong**).
+   - Tekan **Kirim contoh** untuk menguji notifikasi layar kunci lengkap dengan atribusi MAGMA, atau ketuk tombol speaker untuk memutar suara notifikasi.
+
+### C. Alur Mode Mudah / Lansia (60 Tahun ke Atas)
+1. **Atur Awal Lansia:**
+   - Tekan **Cari lokasi saya** (atau pilih kabupaten/kota secara manual).
+   - Pilih tombol besar bahasa suara (**Indonesia**, **Aceh**, atau **Gayo**).
+   - Tekan tombol kuning **Aktifkan suara**, lalu tombol biru **Selesai**.
+2. **Dashboard Lansia:**
+   - **Tombol Putih Raksasa (`▶ Dengar`):** Tekan satu kali untuk langsung mendengarkan kondisi kebencanaan daerah saat ini dalam bahasa lokal.
+   - **Tombol Merah Raksasa (`Darurat`):** Membuka 3 pilihan penuh — **Saya aman** (hijau, kirim SMS aman ke keluarga), **Tolong saya** (kuning, kirim SMS minta bantuan beserta nama daerah), dan **Telepon 112** (merah).
+   - **Tombol Biru Raksasa (`Panduan`):** Menampilkan 2 langkah penyelamatan singkat berukuran sangat besar lengkap dengan tombol **▶ Dengar**.
+   - **Tombol `Pengaturan` (Kanan Atas):** Untuk mengubah daerah/bahasa, melihat **Widget & Notifikasi Lansia**, atau beralih kembali ke **Mode Reguler**.
+
+---
 
 ## 3. Arsitektur & Pemanfaatan API MAGMA
-Sesuai **Ketentuan Teknis dan Keamanan (Lampiran Bagian 2 & 3)**, seluruh autentikasi dan permintaan ke API MAGMA dilakukan **hanya dari sisi server (`backend/`)**. Aplikasi mobile tidak pernah menyimpan `App ID`, `Secret Key`, maupun `Bearer Token`.
+
+Sesuai ketentuan teknis dan keamanan kompetisi, seluruh autentikasi dan permintaan ke MAGMA Open API v2 dilakukan **hanya dari sisi server (`backend/`)**. Aplikasi mobile tidak pernah menyimpan `MAGMA_APP_ID`, `MAGMA_SECRET_KEY`, maupun `Bearer Token`.
 
 ```text
 [MAGMA Open API v2 (vsi.esdm.go.id/data)] ──(polling >= 60 dtk + cache)──┐
                                                                           ▼
-[Open-Meteo API (cuaca pelengkap)] ────────────────────────────► [Backend Node.js (HTTPS)]
+[Open-Meteo API (cuaca pelengkap)] ────────────────────────────► [Backend Node.js (Express 5)]
                                                                           │
                    ┌──────────────────────────────────────────────────────┴─────────────────────────┐
                    ▼ (REST JSON tervalidasi Zod)                                                    ▼ (Push saat ada update)
         [Aplikasi Mobile React Native Expo] ◄─────────────────────── [FCM / Modular NotificationProvider]
-         ├── Cache Offline (AsyncStorage)
+         ├── Mode Reguler (<60) & Mode Mudah / Lansia (60+)
+         ├── Cache Offline (AsyncStorage) + SMS & Titik Kumpul Offline
          ├── Widget Layar Utama Android (react-native-android-widget)
          ├── Peta Wilayah (OpenStreetMap)
          └── Suara Lokal Deterministik (Indonesia / Aceh / Gayo)
 ```
 
 ### Endpoint MAGMA API v2 yang Dimanfaatkan (`backend/src/services/magmaClient.ts`)
-- `POST /api/login/stakeholder` — Autentikasi server-side dengan penyimpanan & pemakaian ulang `Bearer Token` persisten serta *cooldown* login ≥ 65 menit (patuh batas 1 login/jam).
-- `GET /api/public/geohazard/my-location` — Deteksi otomatis kabupaten/kota dan poligon Kawasan Rawan Bencana (KRB) gunung api, gerakan tanah, gempa, dan tsunami.
-- `GET /api/v2/volcano/list`, `GET /api/v2/volcano/var`, `GET /api/v2/volcano/ven` — Status tingkat aktivitas gunung api resmi (Level I–IV), laporan aktivitas berkala (VAR), kejadian letusan (VEN), dan rekomendasi resmi PVMBG.
-- `GET /api/v2/ground-movement/filter` & `GET /api/v2/ground-movement/:id` — Tanggapan kejadian gerakan tanah per `province_id` & `city_id` beserta rekomendasi resmi PVMBG.
-- `GET /api/v2/earthquake-tsunami/filter` — Kajian gempa bumi & potensi tsunami resmi PVMBG.
-- `GET /api/v2/area/provinces/:province_id/cities` — Referensi wilayah administratif untuk perluasan lintas provinsi.
+- `POST /api/login/stakeholder` — Autentikasi server-side dengan penyimpanan token persisten dan *cooldown* login >= 65 menit (patuh batas 1 permintaan login/jam).
+- `GET /api/public/geohazard/my-location` — Deteksi kabupaten/kota serta poligon Kawasan Rawan Bencana (KRB) gunung api, gerakan tanah, gempa, dan tsunami.
+- `GET /api/v2/volcano/list`, `GET /api/v2/volcano/var`, `GET /api/v2/volcano/ven` — Status tingkat aktivitas gunung api resmi (Level I–IV), laporan VAR, kejadian letusan VEN, dan rekomendasi resmi PVMBG.
+- `GET /api/v2/ground-movement/filter` & `GET /api/v2/ground-movement/:id` — Tanggapan kejadian gerakan tanah per provinsi dan kabupaten/kota.
+- `GET /api/v2/earthquake-tsunami/filter` — Kajian gempa bumi dan potensi tsunami resmi PVMBG.
+- `GET /api/v2/area/provinces/:province_id/cities` — Referensi administratif wilayah untuk perluasan ke provinsi lain.
+
+---
 
 ## 4. Struktur Repositori
+
 ```text
 .
-├── backend/                 # Server proxy Node.js + TypeScript (MAGMA v2, Open-Meteo, cache, FCM)
-│   ├── .env.example         # Contoh konfigurasi aman tanpa rahasia
+├── README.md                    # Dokumentasi utama, tata cara penggunaan, penggunaan AI, & link demo
+├── DEPENDENCIES.md              # Daftar komponen perangkat lunak, versi, sumber, dan lisensi
+├── SECURITY-SCAN.txt            # Hasil pemindaian kerentanan npm audit (backend & mobile)
+├── .env.example                 # Daftar nama variabel lingkungan saja (tanpa nilai asli)
+├── backend/                     # Server proxy Node.js + Express 5 + TypeScript
+│   ├── .env.example
 │   └── src/
-│       ├── config/          # env.ts (validasi Zod) & regions.ts (modul Provinsi -> Kab/Kota)
-│       ├── services/        # magmaClient, openMeteoClient, cacheStore, regionAggregator, poller, notificationProvider
-│       ├── scripts/         # smokeTest.ts (uji otomatis seluruh endpoint & validasi keamanan)
-│       ├── app.ts           # Express 5 + Helmet + CORS + Rate Limit + Zod
+│       ├── config/              # env.ts (validasi Zod) & regions.ts (modular Provinsi -> Kab/Kota)
+│       ├── services/            # magmaClient, openMeteoClient, cacheStore, regionAggregator, poller, notificationProvider
+│       ├── scripts/             # smokeTest.ts
+│       ├── app.ts
 │       └── server.ts
-├── mobile/                  # Aplikasi React Native + Expo + TypeScript
-│   ├── .env.example         # Hanya menyimpan EXPO_PUBLIC_API_BASE_URL (tanpa secret MAGMA)
-│   ├── app.json             # Konfigurasi Expo + plugin react-native-android-widget
+├── mobile/                      # Aplikasi React Native + Expo + TypeScript
+│   ├── .env.example
+│   ├── App.tsx                  # Router dual-mode (Reguler & Lansia 60+) dengan animasi MORPH
 │   └── src/
-│       ├── theme/           # Design tokens (warna, tipografi Poppins/Lato/Source Code Pro)
-│       ├── data/            # regions.ts, voiceScripts.ts, mockMagmaData.ts
-│       ├── services/        # apiClient, storageService, voiceService, notificationService, widgetSyncService
-│       ├── components/      # GradientSurface, Illustrations, MorphPrimitives, AttributionFooter, RegionMapCard, VoiceTranscriptBanner
-│       ├── screens/         # Welcome, SelectAge, SelectRegion, SelectLanguage, PermissionSetup, Home, Detail, Guide, Emergency, FamilyContacts, EmergencyBag, Settings, WidgetHub, ElderlySetup, ElderlyHome, ElderlyGuide, ElderlyEmergency, ElderlyWidget
-│       └── widget/          # SiagaGampongWidget.tsx & widgetTaskHandler.tsx (Android Home Screen Widget)
-└── docs/
-    ├── DEPENDENCIES_AND_LICENSES.md   # Daftar lengkap komponen, versi, sumber, dan lisensi
-    └── SECURITY_AUDIT.md              # Laporan keamanan & hasil pemindaian npm audit
+│       ├── theme/               # Design tokens (Deep Navy, Electric Cobalt, Ice-Blue, High-Contrast Lansia)
+│       ├── data/                # regions.ts, guides.ts, voiceScripts.ts, mockMagmaData.ts
+│       ├── services/            # apiClient, storageService, voiceService, notificationService, communicationService, widgetSyncService
+│       ├── components/          # GradientSurface, MorphPrimitives, Illustrations, AttributionFooter, RegionMapCard, VoiceTranscriptBanner
+│       ├── screens/             # 19 layar lengkap: Welcome, SelectAge, SelectRegion, SelectLanguage, PermissionSetup, Home, Guide, Emergency, FamilyContacts, EmergencyBag, Settings, WidgetHub, Detail, & 5 layar Lansia (60+)
+│       └── widget/              # SiagaGampongWidget.tsx & widgetTaskHandler.tsx
+└── docs/                        # Arsip catatan audit teknis tambahan
 ```
 
-## 5. Petunjuk Instalasi & Menjalankan Aplikasi
+---
+
+## 5. Petunjuk Instalasi & Menjalankan Secara Lokal
 
 ### Prasyarat
-- Node.js ≥ 20 LTS & npm
-- Android SDK & JDK 17 (hanya jika ingin build APK native untuk Android Home Screen Widget)
+- Node.js >= 20 LTS dan npm
+- Expo Go di HP Android (untuk uji cepat) atau Android SDK + JDK 17 (untuk build APK native dengan widget layar utama asli)
 
 ### A. Menjalankan Backend (`backend/`)
-```powershell
+```bash
 cd backend
-copy .env.example .env
-# Edit .env: isi MAGMA_APP_ID dan MAGMA_SECRET_KEY dari panitia
-# (Biarkan PLACEHOLDER jika ingin menguji mode demo + live public geospatial & Open-Meteo)
+cp .env.example .env
+# Isi MAGMA_APP_ID dan MAGMA_SECRET_KEY dari panitia pada backend/.env
 npm install
 npm run dev
 ```
 Verifikasi otomatis backend:
-```powershell
+```bash
 npm run typecheck
 npm run build
 npm run test:smoke
 ```
 
 ### B. Menjalankan Aplikasi Mobile (`mobile/`)
-```powershell
+```bash
 cd mobile
-copy .env.example .env
+cp .env.example .env
+# Arahkan EXPO_PUBLIC_API_BASE_URL ke URL backend Anda (mis. http://<IP-LAPTOP>:4000)
 npm install
-# Pratinjau cepat di browser:
-npm run web
-# Atau jalankan dengan Expo Go di HP Android:
 npm start
+# Atau pratinjau cepat di browser web:
+npm run web
 ```
 
-### C. Build Native Android (Untuk Memasang Widget Layar Utama Asli)
-```powershell
+### C. Build Native Android (Widget Layar Utama Asli)
+```bash
 cd mobile
 npx expo prebuild --platform android
 npx expo run:android
 ```
-Setelah terpasang di HP/emulator Android, tekan tombol **"Pasang Widget ke Layar Utama Android"** di menu *Widget & Notifikasi* (atau tahan layar utama Android → *Widget* → pilih **Siaga Gampong**).
 
-### D. Panduan Deploy HTTPS (Untuk Demonstrasi Daring)
-Backend `backend/` siap dideploy ke platform cloud dengan HTTPS otomatis (mis. Render, Railway, Koyeb, atau VPS dengan Nginx + Let's Encrypt):
-- Build command: `npm ci && npm run build`
-- Start command: `npm start`
-- Set environment variable sesuai `backend/.env.example` (`NODE_ENV=production`, `MAGMA_APP_ID`, `MAGMA_SECRET_KEY`, `ALLOWED_ORIGINS`).
-- Arahkan `EXPO_PUBLIC_API_BASE_URL` di `mobile/.env` ke URL `https://...` backend tersebut.
+---
 
-## 6. Kepatuhan Lisensi, Keamanan & Pengungkapan Penggunaan AI
-- **Daftar Komponen & Lisensi Open Source:** Lihat [docs/DEPENDENCIES_AND_LICENSES.md](docs/DEPENDENCIES_AND_LICENSES.md). Seluruh komponen runtime menggunakan lisensi open source permisif (`MIT`, `Apache-2.0`, `BSD-2-Clause`, `OFL-1.1`). Layanan FCM yang diizinkan panitia dibungkus dalam antarmuka modular `NotificationProvider` sehingga mudah diganti alternatif open source (`ntfy` / `UnifiedPush`).
-- **Audit Keamanan & Hasil `npm audit`:** Lihat [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).
-- **Penggunaan Asisten Kecerdasan Artifisial (Lampiran Bagian 9):**
-  - **Asisten AI yang digunakan:** Google Gemini (Antigravity coding assistant) dan Google Stitch (eksplorasi mockup antarmuka).
-  - **Kegunaan:** Membantu perancangan arsitektur proyek, penulisan kerangka kode TypeScript/React Native/Node.js, validasi kepatuhan terhadap peraturan hackathon, debugging, dan penyusunan dokumentasi teknis.
-  - **Penting:** Aplikasi *Siaga Gampong* **tidak** menggunakan API AI berbayar maupun AI generatif pada saat runtime; seluruh informasi kebencanaan diteruskan apa adanya dari MAGMA Indonesia, PVMBG, dan suara lokal menggunakan template deterministik.
+## 6. Kepatuhan Lisensi & Keamanan
+
+- **Daftar Komponen & Lisensi:** Lihat [DEPENDENCIES.md](DEPENDENCIES.md). Seluruh pustaka dan runtime aplikasi bersifat open source dengan lisensi permisif (`MIT`, `Apache-2.0`, `BSD-2-Clause`, `OFL-1.1`, `ODbL`, `CC BY 4.0`).
+- **Pemindaian Kerentanan Dependensi:** Lihat [SECURITY-SCAN.txt](SECURITY-SCAN.txt) (backend: **0 vulnerabilities**; mobile: **0 critical, 0 high**, dengan analisis lengkap temuan moderat transitif).
+- **Konfigurasi Aman:** Daftar variabel lingkungan tersedia di [.env.example](.env.example) tanpa nilai rahasia; file `.env` dan penyimpanan token tidak pernah masuk repositori Git.
+
+---
+
+## 7. Penggunaan Asisten Kecerdasan Artifisial
+
+| Asisten AI | Kegunaan dalam pengembangan |
+|---|---|
+| Google Gemini (Antigravity) | Perancangan arsitektur backend & mobile, penulisan kerangka kode TypeScript/React Native/Node.js, implementasi ulang UI & animasi MORPH, debugging, verifikasi keamanan dependensi, dan penyusunan dokumentasi teknis. |
+| Google Stitch | Eksplorasi awal referensi tata letak antarmuka pengguna sebelum proses redesain akhir. |
+
+Pernyataan tim:
+- Tim bertanggung jawab penuh atas seluruh kode yang diserahkan, termasuk bagian yang dibantu AI (kebenaran, keamanan, kepatuhan lisensi).
+- Seluruh anggota tim mampu menjelaskan setiap bagian kode.
+- Tidak ada komponen AI proprietary yang menjadi bagian aplikasi saat berjalan: seluruh data kebencanaan diteruskan apa adanya dari API resmi MAGMA Indonesia, PVMBG; panduan kesiapsiagaan bersifat statis berdasarkan rujukan resmi PVMBG/BPBD; dan pengumuman suara Bahasa Indonesia, Bahasa Aceh, serta Bahasa Gayo sepenuhnya menggunakan template deterministik lokal tanpa pemanggilan API AI berbayar maupun AI generatif saat runtime.

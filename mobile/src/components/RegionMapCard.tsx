@@ -68,7 +68,7 @@ export const RegionMapCard: React.FC<RegionMapCardProps> = ({
           >
             <MaterialIcons name="open-in-new" size={14} color={Colors.light.primary} />
             <Text style={styles.osmFooterText}>
-              {locationLabel} ({latitude.toFixed(4)}° LU, {longitude.toFixed(4)}° BT) — Buka peta penuh
+              {locationLabel} ({latitude.toFixed(4)}° LU, {longitude.toFixed(4)}° BT) • Buka peta penuh
             </Text>
           </Pressable>
         </View>

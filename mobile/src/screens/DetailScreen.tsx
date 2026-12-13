@@ -18,6 +18,17 @@ interface DetailScreenProps {
   onBack: () => void;
 }
 
+function splitDashSubtitle(text: string): { main: string; subtitle?: string } {
+  const parts = text.split(/\s+[—–]\s+/);
+  if (parts.length <= 1) {
+    return { main: text.trim() };
+  }
+  return {
+    main: parts[0].trim(),
+    subtitle: parts.slice(1).join(' • ').trim(),
+  };
+}
+
 function getCategoryIcon(
   category: HazardCardData['category']
 ): keyof typeof MaterialCommunityIcons.glyphMap {
@@ -66,6 +77,8 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({
 
   const regionName = summary?.regionName ?? 'Banda Aceh';
   const isOffline = summary?.isOfflineCache ?? false;
+  const titleParts = splitDashSubtitle(hazard.title);
+  const cleanGuideSource = hazard.actionStepsSource.replace(/\s+[—–]\s+/g, ' • ');
 
   return (
     <GradientSurface preset="light_ice_glow" style={styles.root}>
@@ -125,17 +138,28 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({
             <Text style={styles.timestampText}>{hazard.publishedAtDisplay}</Text>
           </View>
 
-          <Text style={styles.title}>{hazard.title}</Text>
+          <View style={styles.titleBlock}>
+            <Text style={styles.title}>{titleParts.main}</Text>
+            {titleParts.subtitle ? (
+              <Text style={styles.titleSubtitle}>{titleParts.subtitle}</Text>
+            ) : null}
+          </View>
           <Text style={styles.description}>{hazard.fullDescription}</Text>
 
           {hazard.officialMetadata && hazard.officialMetadata.length > 0 ? (
             <View style={styles.metaGrid}>
-              {hazard.officialMetadata.map((item) => (
-                <View key={item.label} style={styles.metaChip}>
-                  <Text style={styles.metaChipLabel}>{item.label}</Text>
-                  <Text style={styles.metaChipValue}>{item.value}</Text>
-                </View>
-              ))}
+              {hazard.officialMetadata.map((item) => {
+                const valueParts = splitDashSubtitle(item.value);
+                return (
+                  <View key={item.label} style={styles.metaChip}>
+                    <Text style={styles.metaChipLabel}>{item.label}</Text>
+                    <Text style={styles.metaChipValue}>{valueParts.main}</Text>
+                    {valueParts.subtitle ? (
+                      <Text style={styles.metaChipSub}>{valueParts.subtitle}</Text>
+                    ) : null}
+                  </View>
+                );
+              })}
             </View>
           ) : null}
         </View>
@@ -144,7 +168,7 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({
         <View style={styles.guideCard}>
           <View style={styles.guideHeader}>
             <Text style={styles.guideTitle}>Yang perlu dilakukan</Text>
-            <Text style={styles.guideSource}>{hazard.actionStepsSource}</Text>
+            <Text style={styles.guideSource}>{cleanGuideSource}</Text>
           </View>
 
           <View style={styles.stepList}>
@@ -285,9 +309,17 @@ const styles = StyleSheet.create({
     ...Typography.monoSm,
     color: Palette.inkSecondary,
   },
+  titleBlock: {
+    gap: 4,
+  },
   title: {
     ...Typography.headlineLg,
     color: Palette.inkPrimary,
+  },
+  titleSubtitle: {
+    ...Typography.labelLg,
+    fontSize: 15,
+    color: Palette.cobaltPrimary,
   },
   description: {
     ...Typography.bodyLg,
@@ -296,29 +328,35 @@ const styles = StyleSheet.create({
   metaGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.sm,
+    gap: Spacing.sm + 2,
     paddingTop: Spacing.xs,
   },
   metaChip: {
     backgroundColor: Palette.white,
     borderWidth: 1,
     borderColor: Palette.hairlineLight,
-    borderRadius: Radii.md,
-    paddingHorizontal: Spacing.sm + 4,
-    paddingVertical: Spacing.sm,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
     minWidth: '47%',
     flexGrow: 1,
-    gap: 2,
+    gap: 3,
     ...Shadows.softCard,
   },
   metaChipLabel: {
     ...Typography.labelSm,
-    fontSize: 11,
-    color: Palette.inkSecondary,
+    fontSize: 11.5,
+    color: Palette.inkMuted,
   },
   metaChipValue: {
-    ...Typography.labelMd,
+    ...Typography.titleMd,
+    fontSize: 15,
     color: Palette.inkPrimary,
+  },
+  metaChipSub: {
+    ...Typography.bodySm,
+    fontSize: 12.5,
+    color: Palette.inkSecondary,
   },
   guideCard: {
     backgroundColor: Palette.white,
